@@ -51,6 +51,15 @@ jobs:
             script: package-windows.ps1
 
     steps:
+      # macos-latest has ~14GB free; Android SDK + CoreSimulator runtime
+      # eat most of it and the release build never touches them (Xcode
+      # itself must stay: xcrun notarytool/stapler need it).
+      - name: Free disk (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          df -h / || true
+          sudo rm -rf /Users/runner/Library/Android /Library/Developer/CoreSimulator \
+            /Users/runner/Library/Developer/CoreSimulator || true
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable

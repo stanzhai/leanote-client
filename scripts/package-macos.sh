@@ -38,7 +38,7 @@ cp "$BIN_DIR/leanote-cli" "$APP/Contents/MacOS/leanote-cli"
 # are already copied into the .app, so drop target/ before imaging. Locally
 # the var is unset and nothing is deleted.
 if [ -n "${LEANOTE_CI_CLEAN:-}" ]; then
-  rm -rf "$ROOT/target"
+  rm -rf "$ROOT/target" "${CARGO_HOME:-$HOME/.cargo}/registry"
 fi
 cp "$ROOT/packaging/icon.icns" "$APP/Contents/Resources/app.icns"
 
