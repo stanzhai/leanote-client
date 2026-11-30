@@ -163,6 +163,8 @@ pub enum VimAction {
     ChangeThenInsert(DeleteOp),
     /// `p`.
     Paste,
+    /// `r{char}` — replace the char under the caret (stays in normal).
+    Replace(char),
     Undo,
     Command(Cmd),
 }
@@ -290,6 +292,18 @@ impl VimState {
             if key == "escape" {
                 return VimAction::Consumed;
             }
+            // `r{char}`: the second key IS the replacement (escape was
+            // handled above; enter/other non-printables are cancelled).
+            if op == 'r' {
+                let c = match key_char {
+                    Some(c) => Some(c),
+                    None if key.len() == 1 => key.chars().next(),
+                    None => None,
+                };
+                return c
+                    .filter(|c| !c.is_control())
+                    .map_or(VimAction::Consumed, VimAction::Replace);
+            }
             // Doubled operators (dd/yy/cc) and gg complete line-wise.
             if let Some(line_op) = match (op, key) {
                 ('d', "d") => Some(Op::Delete),
@@ -325,7 +339,7 @@ impl VimState {
             "w" => VimAction::Move(Motion::NextWord),
             "e" => VimAction::Move(Motion::WordEnd),
             "b" => VimAction::Move(Motion::PrevWord),
-            "g" | "d" | "y" | "c" => {
+            "g" | "d" | "y" | "c" | "r" => {
                 self.pending = key.chars().next();
                 VimAction::Consumed
             }
@@ -1073,6 +1087,19 @@ pub fn exec(
             cx.notify();
         }
 
+        // `r{char}`: swap the char under the caret, keep the block caret
+        // on the new char. No-op at the line end / on an empty line.
+        VimAction::Replace(c) => {
+            let (_, line_end) = line_range(&text, row_of(&text, caret));
+            if caret < line_end {
+                let end = next_char(&text, caret).min(line_end).max(caret);
+                delete_range(state, caret..end, window, cx);
+                state.insert(&c.to_string(), window, cx);
+                rest(state, vim.mode, caret, cx);
+            }
+            cx.notify();
+        }
+
         VimAction::Paste => {
             put_register(vim, state, window, cx);
             cx.notify();
@@ -1325,6 +1352,23 @@ mod tests {
             v.set_mode(VimMode::Insert);
             v.set_mode(VimMode::Normal);
         }
+    }
+
+    #[test]
+    fn r_replaces_char() {
+        let mut v = VimState::new();
+        assert_eq!(run(&mut v, "r"), VimAction::Consumed);
+        assert_eq!(run(&mut v, "X"), VimAction::Replace('X'));
+        // escape cancels the pending r (next key is a fresh command)
+        run(&mut v, "r");
+        assert_eq!(v.handle_key("escape", None), VimAction::Consumed);
+        assert_eq!(run(&mut v, "x"), VimAction::Delete(DeleteOp::Char));
+        // enter also cancels (non-printable)
+        run(&mut v, "r");
+        assert_eq!(v.handle_key("enter", None), VimAction::Consumed);
+        // CJK replacement char round-trips
+        run(&mut v, "r");
+        assert_eq!(run(&mut v, "你"), VimAction::Replace('你'));
     }
 
     #[test]

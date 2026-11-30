@@ -8026,6 +8026,46 @@ mod tests {
             assert_eq!(content.read(cx).selected_range(), 2..2);
         });
 
+        // r{char}: replace the char under the caret, stay in normal with
+        // the block caret on the new char; no-op at the line end.
+        cx.update(|window, cx| {
+            content.update(cx, |state, cx| {
+                state.replace_all("hello\n", window, cx)
+            })
+        });
+        cx.update(|window, cx| {
+            shell_entity.update(cx, |shell, cx| {
+                shell.vim_key_down(&key("l"), window, cx); // caret on 'e' (offset 1)
+                shell.vim_key_down(&key("r"), window, cx);
+                shell.vim_key_down(&key("Z"), window, cx);
+            });
+        });
+        cx.run_until_parked();
+        cx.update(|_, cx| {
+            assert_eq!(
+                content.read(cx).value(),
+                "hZllo\n",
+                "r replaces the char under the caret"
+            );
+            assert_eq!(content.read(cx).selected_range(), 1..1);
+            assert!(content.read(cx).block_cursor());
+        });
+        cx.update(|window, cx| {
+            shell_entity.update(cx, |shell, cx| {
+                shell.vim_key_down(&key("$"), window, cx); // block on 'o'
+                shell.vim_key_down(&key("r"), window, cx);
+                shell.vim_key_down(&key("X"), window, cx);
+            });
+        });
+        cx.run_until_parked();
+        cx.update(|_, cx| {
+            assert_eq!(
+                content.read(cx).value(),
+                "hZllX\n",
+                "r at the line end replaces the last char ($ rests the block on it)"
+            );
+        });
+
         // I / A: insert at the first non-blank char / after the line's
         // last char. Indented line 1 exercises the non-blank skip; the
         // caret checks the entry offsets before anything is typed.
