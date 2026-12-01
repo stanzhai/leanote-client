@@ -58,8 +58,18 @@ jobs:
         if: runner.os == 'macOS'
         run: |
           df -h / || true
+          xcrun simctl shutdown all || true
           sudo rm -rf /Users/runner/Library/Android /Library/Developer/CoreSimulator \
             /Users/runner/Library/Developer/CoreSimulator || true
+          # v3.1.21 run still ran out of space at hdiutil: newer images are
+          # tighter. Drop big toolchains/ caches the Rust release build
+          # never touches (dotnet, Xcode caches, sim runtimes, toolcache).
+          sudo rm -rf /usr/local/share/dotnet /Users/runner/.dotnet \
+            /Users/runner/Library/Developer/Xcode/DerivedData \
+            /Users/runner/Library/Developer/Xcode/iOS\ DeviceSupport \
+            /Users/runner/Library/Caches /Users/runner/hostedtoolcache \
+            /Users/runner/Library/Android || true
+          df -h / || true
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
