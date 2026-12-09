@@ -23,6 +23,13 @@ BUNDLE_ID=site.stanzhai.leanote.client
 APP="$OUT/$APP_NAME.app"
 DMG="$OUT/Leanote_${VERSION}_macos_${ARCH}.dmg"
 
+# CI disk readouts go out as workflow annotations, not plain log lines: the
+# check-run annotations API serves them without a token, the job log does
+# not. $1 = title, $2 = any text (flattened to one line).
+disk_note() {
+  printf '::notice title=%s::%s\n' "$1" "$(printf '%s' "$2" | tr -s ' \n' ' ')"
+}
+
 echo "==> cargo build --release --target $TARGET"
 (cd "$ROOT" && cargo build --release --workspace --target "$TARGET")
 
@@ -36,9 +43,12 @@ cp "$BIN_DIR/leanote-cli" "$APP/Contents/MacOS/leanote-cli"
 # CI macOS runners have ~14GB free; the cargo target dir can exceed that,
 # starving hdiutil (which needs scratch for the UDZO image). The binaries
 # are already copied into the .app, so drop target/ before imaging. Locally
-# the var is unset and nothing is deleted.
+# the var is unset and nothing is deleted. The df readouts bracket the
+# cleanup: v3.1.20..v3.1.22 arm64 runs still hit ENOSPC at hdiutil after it.
 if [ -n "${LEANOTE_CI_CLEAN:-}" ]; then
+  disk_note "disk after cargo build" "$(df -h / | tail -1)"
   rm -rf "$ROOT/target" "${CARGO_HOME:-$HOME/.cargo}/registry"
+  disk_note "disk after rm target" "$(df -h / | tail -1)"
 fi
 cp "$ROOT/packaging/icon.icns" "$APP/Contents/Resources/app.icns"
 
@@ -156,6 +166,20 @@ if [ -f "$BG" ]; then
   mv "$BG" "$STAGING/.background/background.png"
 fi
 
+# Disk readout at the moment hdiutil needs scratch: free space, swap files,
+# APFS local snapshots and the directories that can grow during a job. The
+# v3.1.20..v3.1.22 arm64 runs all died here although target/ and the
+# registry were already gone; nothing in the log said what held the space.
+if [ -n "${LEANOTE_CI_CLEAN:-}" ]; then
+  disk_note "disk before hdiutil" "$(df -h / | tail -1)"
+  disk_note "swap" "$(sysctl -n vm.swapusage); $(sudo ls -lh /private/var/vm 2>&1)"
+  disk_note "snapshots" "$(sudo tmutil listlocalsnapshots / 2>&1)"
+  disk_note "du hot spots" "$(sudo du -xsh /private/var/vm /private/var/folders \
+    /System/Library/AssetsV2 /Library/Developer/CoreSimulator "$HOME/Library" \
+    "$ROOT/dist" 2>/dev/null | sort -h)"
+  disk_note "du data volume top level" "$(sudo du -xsh /System/Volumes/Data/* \
+    2>/dev/null | sort -h | tail -8)"
+fi
 hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGING"
 
