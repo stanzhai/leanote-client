@@ -8,16 +8,18 @@ publish = false
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 # gpui-pre-mobile vendored from longbridge/gpui-mobile@main (2026-11-03),
-# retargeted to our vendored gpui-pre/gpui-pre-wgpu 0.3.9 (upstream pins 0.3.10).
-# Local changes in vendor/gpui-pre-mobile: offscreen feature+module removed,
-# wgpu dep aligned to 29, platform_info impls removed (0.3.9 has no such
-# Platform method), camera/video_player refs feature-gated. See
-# .scratch/mobile/issues/01-version-alignment-spike.md.
+# retargeted to our vendored gpui 0.3.0 + gpui_renderer_wgpu 0.3.0 (upstream
+# pins gpui-pre 0.3.10 / wgpu 30). Local changes in vendor/gpui-pre-mobile:
+# offscreen feature+module removed, wgpu dep aligned to 31, `platform_info`
+# implemented (0.3.0 requires it), FallbackAtlas gains `remove_where` /
+# `texture_bytes` / `take_glyphs_invalidated`, `WgpuContext::new` takes the
+# surface config, ShapedGlyphs for CoreText runs, camera/video_player refs
+# feature-gated. See .scratch/mobile/issues/01-version-alignment-spike.md.
 
 [dependencies]
-gpui = { package = "gpui-pre", path = "../../vendor/gpui-pre", default-features = false }
+gpui = { path = "../../vendor/gpui", default-features = false }
 gpui-mobile = { package = "gpui-pre-mobile", path = "../../vendor/gpui-pre-mobile", default-features = false }
-gpui-kit = { version = "0.7.3" }
+gpui-kit = { version = "1.0.0" }
 leanote-core = { path = "../leanote-core" }
 leanote-reader = { path = "../leanote-reader" }
 leanote-fakeserver = { path = "../../fake-server" }
@@ -41,4 +43,4 @@ android-activity = { version = "0.6", features = ["native-activity"] }
 
 [dev-dependencies]
 # host 端 GPUI 视觉测试（TestAppContext + simulate_click）所需。
-gpui = { package = "gpui-pre", path = "../../vendor/gpui-pre", default-features = false, features = ["test-support"] }
+gpui = { path = "../../vendor/gpui", default-features = false, features = ["test-support"] }

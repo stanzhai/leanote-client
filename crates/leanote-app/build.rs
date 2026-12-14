@@ -12,7 +12,7 @@ fn main() {
             env!("CARGO_MANIFEST_DIR"),
             "/../../packaging/icon.ico"
         ));
-        // No set_manifest_file here: gpui-pre's default `windows-manifest`
+        // No set_manifest_file here: gpui's default `windows-manifest`
         // feature already links an RT_MANIFEST (PerMonitorV2 DPI et al via
         // gpui.lib); a second one from this .res is CVT1100 duplicate
         // resource at link time.

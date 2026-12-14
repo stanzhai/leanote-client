@@ -91,19 +91,21 @@ fn api_port() -> u16 {
 }
 
 fn probe_api() -> Api {
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_millis(300))
+    let config = ureq::Agent::config_builder()
+        .timeout_connect(Some(std::time::Duration::from_millis(300)))
+        .http_status_as_error(false)
         .build();
+    let agent = ureq::Agent::new_with_config(config);
     match agent
-        .get(&format!(
+        .get(format!(
             "http://{}:{}/api/ping",
             leanote_http::HOST,
             api_port()
         ))
         .call()
     {
-        Ok(_) => Api::Online(agent),
-        Err(_) => Api::Offline,
+        Ok(r) if r.status().is_success() => Api::Online(agent),
+        _ => Api::Offline,
     }
 }
 
@@ -113,22 +115,17 @@ fn api_post(
     path: &str,
     body: &serde_json::Value,
 ) -> Option<serde_json::Value> {
-    let resp = match agent
-        .post(&format!(
+    let mut resp = agent
+        .post(format!(
             "http://{}:{}{}",
             leanote_http::HOST,
             api_port(),
             path
         ))
-        .set("Content-Type", "application/json")
-        .send_string(&body.to_string())
-    {
-        Ok(r) => r,
-        // JS callAPI resolves the parsed body even on non-2xx (API error path).
-        Err(ureq::Error::Status(_, r)) => r,
-        Err(_) => return None,
-    };
-    resp.into_json().ok()
+        .header("Content-Type", "application/json")
+        .send(body.to_string())
+        .ok()?;
+    resp.body_mut().read_json().ok()
 }
 
 fn atty_stdin() -> bool {

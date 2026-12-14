@@ -78,11 +78,14 @@ mod android {
             .with_assets(gpui_kit::assets::AllAssets)
             .run(|cx: &mut App| {
                 gpui_kit::init(cx);
-                cx.open_window(WindowOptions::default(), |window, cx| {
+                // gpui 0.3 opens windows asynchronously; keep the old
+                // fail-loud behavior instead of silently dropping the result.
+                let open = cx.open_window(WindowOptions::default(), |window, cx| {
                     let content = cx.new(|cx| MobileApp::new(window, cx));
                     cx.new(|cx| Root::new(content, window, cx))
-                })
-                .expect("open leanote mobile window");
+                });
+                cx.spawn(async move |_| open.await.expect("open leanote mobile window"))
+                    .detach();
             });
     }
 }
@@ -139,13 +142,14 @@ mod ios {
 
         gpui_mobile::ios::ffi::set_app_callback(Box::new(|cx: &mut App| {
             gpui_kit::init(cx);
-            cx.open_window(WindowOptions::default(), |window, cx| {
+            let open = cx.open_window(WindowOptions::default(), |window, cx| {
                 // 主题/偏好/外观 observer 全在 MobileApp::new（有 window 语境，
                 // 且避开 open_window 前 mode-reload 覆盖的坑）。
                 let content = cx.new(|cx| MobileApp::new(window, cx));
                 cx.new(|cx| Root::new(content, window, cx))
-            })
-            .expect("open leanote mobile window");
+            });
+            cx.spawn(async move |_| open.await.expect("open leanote mobile window"))
+                .detach();
         }));
     }
 }

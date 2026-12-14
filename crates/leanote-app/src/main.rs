@@ -34,7 +34,7 @@ gpui_kit::actions!(leanote, [QuitApp]);
 
 /// Windows high-DPI viewport resync (ADR-0011 amendment, 2026-11-01).
 ///
-/// `gpui-pre-windows` can end up with a layout viewport that disagrees with
+/// `gpui_platform_windows` can end up with a layout viewport that disagrees with
 /// the on-screen window on high-DPI desktops: during window creation the
 /// OS DPI context can flip (96 ↔ monitor DPI, observed on a 175% remote
 /// desktop), and a WM_SIZE handled while the backend's scale factor was
@@ -172,7 +172,7 @@ pub(crate) mod win_dpi_resync {
         };
     }
 
-    /// The app's own main window: gpui-pre-windows registers the
+    /// The app's own main window: gpui_platform_windows registers the
     /// `Zed::Window` class; single-instance means at most one such window
     /// titled "Leanote" exists in this process.
     fn our_hwnd() -> Option<HWND> {
@@ -485,28 +485,40 @@ fn leanote_main() {
             // picks the *last* registered binding for an action, so ⌘N
             // displayed as ⌃N on macOS.
             cx.bind_keys([
-                gpui_kit::KeyBinding::new("secondary-k", search_overlay::ToggleSearch, None),
-                gpui_kit::KeyBinding::new("secondary-shift-p", search_overlay::ToggleSearch, None),
+                search_overlay::secondary_binding("secondary-k", search_overlay::ToggleSearch, cx),
+                search_overlay::secondary_binding(
+                    "secondary-shift-p",
+                    search_overlay::ToggleSearch,
+                    cx,
+                ),
                 // Issue 19: ⇧⌘F focus mode (both cases: macOS reports the
                 // shifted key as "F" on some IME paths).
-                gpui_kit::KeyBinding::new(
+                search_overlay::secondary_binding(
                     "secondary-shift-f",
                     search_overlay::ToggleFocusMode,
-                    None,
+                    cx,
                 ),
-                gpui_kit::KeyBinding::new(
+                search_overlay::secondary_binding(
                     "secondary-shift-F",
                     search_overlay::ToggleFocusMode,
-                    None,
+                    cx,
                 ),
                 // Issue 21 需求10: ⌘T / Ctrl+T full-window markdown preview.
-                gpui_kit::KeyBinding::new("secondary-t", search_overlay::ToggleFullPreview, None),
+                search_overlay::secondary_binding(
+                    "secondary-t",
+                    search_overlay::ToggleFullPreview,
+                    cx,
+                ),
                 // ⌘, / Ctrl+, settings. NOTE: was "cmd-", which parses to
                 // key="" (trailing dash) and never matched a real keystroke.
-                gpui_kit::KeyBinding::new("secondary-,", search_overlay::OpenSettings, None),
+                search_overlay::secondary_binding("secondary-,", search_overlay::OpenSettings, cx),
                 // App-scope ⌘S sync / ⌘N new note. In the editor, ⌘S is
                 // captured earlier (save + sync) and never reaches these.
-                gpui_kit::KeyBinding::new("secondary-n", search_overlay::QuickNewNote, None),
+                search_overlay::secondary_binding(
+                    "secondary-n",
+                    search_overlay::QuickNewNote,
+                    cx,
+                ),
             ]);
 
             let prefs = prefs::Prefs::load(&dir);
@@ -654,7 +666,7 @@ fn leanote_main() {
             let fake_for_window = fake.clone();
             let remembered_for_window = remembered.clone();
             let dir_close = dir.clone();
-            let (handle, shell) = gpui_kit::open_window(options, cx, move |window, cx| {
+            let open_task = gpui_kit::open_window(options, cx, move |window, cx| {
                 // Per-window appearance → keep tokens in sync with the OS.
                 // Mode reloads overwrite highlight_theme, so the palette is
                 // re-applied here too.
@@ -723,35 +735,33 @@ fn leanote_main() {
                     .detach();
                     shell
                 })
-            })
-            .expect("open window");
-            // ADR-0011 amendment: re-sync the Windows layout viewport with
-            // the live window on high-DPI desktops (see win_dpi_resync).
-            #[cfg(target_os = "windows")]
-            handle
-                .update(cx, |_, window, _| win_dpi_resync::run(window))
-                .ok();
+            });
+            cx.spawn(async move |cx| {
+                let (handle, shell) = open_task.await.expect("open window");
+                cx.update(|cx| {
+                    // ADR-0011 amendment: re-sync the Windows layout viewport with
+                    // the live window on high-DPI desktops (see win_dpi_resync).
+                    #[cfg(target_os = "windows")]
+                    handle
+                        .update(cx, |_, window, _| win_dpi_resync::run(window))
+                        .ok();
 
-            single_instance::remember_window(handle);
-            single_instance::listen(listener, cx);
+                    single_instance::remember_window(handle);
+                    single_instance::listen(listener, cx);
+                });
 
-            // Review item 2: returning user → background incr sync (non-blocking).
-            if signed_in {
-                let shell_boot = shell.clone();
-                cx.spawn(async move |cx| {
-                    let _ = shell_boot.update(cx, |s, cx| s.sync_now(cx));
-                })
-                .detach();
-            }
+                // Review item 2: returning user → background incr sync (non-blocking).
+                if signed_in {
+                    let _ = shell.update(cx, |s, cx| s.sync_now(cx));
+                }
 
-            // Demo helper: auto-submit the fake login for screenshots.
-            if std::env::var("LEANOTE_FAKE_AUTOSUBMIT").ok().as_deref() == Some("1") {
-                cx.spawn(async move |cx| {
+                // Demo helper: auto-submit the fake login for screenshots.
+                if std::env::var("LEANOTE_FAKE_AUTOSUBMIT").ok().as_deref() == Some("1") {
                     smol::Timer::after(std::time::Duration::from_secs(1)).await;
                     let _ = shell.update(cx, |s, cx| s.start_login(cx));
-                })
-                .detach();
-            }
+                }
+            })
+            .detach();
         });
 }
 

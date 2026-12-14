@@ -51,7 +51,7 @@ graphics toolchain.
 ## Mobile (iOS / Android)
 
 Read-mostly companion app on the same gpui stack (`gpui-pre-mobile` vendored
-under `vendor/`, retargeted to our vendored gpui-pre 0.3.9 — ADR-0013).
+under `vendor/`, retargeted to our vendored gpui 0.3.0 — ADR-0013).
 Host projects live in `mobile/{ios,android}`; the shared UI/data crates are
 `leanote-mobile` + `leanote-core` + `leanote-reader`.
 
@@ -221,7 +221,7 @@ until used.
 ## Windows high-DPI viewport resync
 
 On some high-DPI Windows desktops (observed: 175%, DPI context flips
-96 ↔ monitor DPI during window creation), `gpui-pre-windows` records the
+96 ↔ monitor DPI during window creation), `gpui_platform_windows` records the
 client device size as the LOGICAL size — the layout viewport ends up
 `scale`-times larger than the visible window: the right portion of the UI
 painted outside the swapchain and was unreachable by the mouse (the

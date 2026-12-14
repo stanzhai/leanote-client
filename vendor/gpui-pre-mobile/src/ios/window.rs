@@ -768,7 +768,7 @@ impl IosWindow {
 
             let surface_result = metal_instance.create_surface_unsafe(target);
             match surface_result {
-                Ok(surface) => match WgpuContext::new(metal_instance, &surface, None) {
+                Ok(surface) => match WgpuContext::new(metal_instance, &surface, &config, None) {
                     Ok(context) => {
                         // Pre-populate gpu_context so WgpuRenderer::new()
                         // reuses our Metal-backed context (and its instance)
@@ -1701,5 +1701,17 @@ impl PlatformAtlas for FallbackAtlas {
 
     fn remove(&self, key: &AtlasKey) {
         self.state.lock().tiles.remove(key);
+    }
+
+    fn remove_where(&self, predicate: &mut dyn FnMut(&AtlasKey) -> bool) {
+        self.state.lock().tiles.retain(|key, _| !predicate(key));
+    }
+
+    fn texture_bytes(&self, _id: AtlasTextureId) -> usize {
+        0
+    }
+
+    fn take_glyphs_invalidated(&self) -> bool {
+        false
     }
 }

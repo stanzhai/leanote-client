@@ -16,12 +16,12 @@ use htmd::HtmlToMarkdown;
 
 fn converter() -> HtmlToMarkdown {
     HtmlToMarkdown::builder()
-        .add_handler(vec!["u"], |h: &dyn Handlers, e: htmd::Element| {
-            let c = h.walk_children(e.node).content;
+        .add_handler(vec!["u"], |h: &dyn Handlers, e: &htmd::Element| {
+            let c = h.walk_children(e.node, e.context).content;
             if c.is_empty() { None } else { Some(c.into()) }
         })
-        .add_handler(vec!["s", "del", "strike"], |h: &dyn Handlers, e: htmd::Element| {
-            let c = h.walk_children(e.node).content;
+        .add_handler(vec!["s", "del", "strike"], |h: &dyn Handlers, e: &htmd::Element| {
+            let c = h.walk_children(e.node, e.context).content;
             if c.is_empty() { None } else { Some(format!("~~{c}~~").into()) }
         })
         .build()
@@ -123,7 +123,8 @@ mod tests {
         assert!(html_to_markdown("plain text, no tags").contains("plain text"));
         let unclosed = html_to_markdown("<p>unclosed <b>bold");
         assert!(unclosed.contains("**bold**"), "{unclosed}");
-        // entities decode
-        assert!(html_to_markdown("<p>a &amp; b</p>").contains("a & b"));
+        // entities decode; htmd 0.7 writes a literal `&` as the Markdown
+        // escape `\&` so it cannot re-read as an entity start
+        assert!(html_to_markdown("<p>a &amp; b</p>").contains("a \\& b"));
     }
 }

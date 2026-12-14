@@ -67,7 +67,7 @@ raw-window-handle = "0.6"
 # leanote: image dep was offscreen-only
 
 # ── GPUI core crate (provides Platform trait, event types, geometry, etc.) ───
-gpui = { package = "gpui-pre", version = "=0.3.9", default-features = false }
+gpui = { version = "=0.3.0", default-features = false }
 
 # ── iOS ──────────────────────────────────────────────────────────────────────
 
@@ -90,15 +90,15 @@ block2              = "0.6"
 libc = "=0.2.189"
 
 # wgpu renderer (Metal backend on iOS/Android)
-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.9", features = ["font-kit"] }
-wgpu = "29" # leanote: aligned with gpui-pre-wgpu 0.3.9 (single wgpu in graph)
+gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0", features = ["font-kit"] }
+wgpu = "31" # leanote: aligned with gpui_renderer_wgpu 0.3.0 (single wgpu in graph)
 
 # Text / font stack
 pathfinder_geometry = "0.5"
 smallvec            = { version = "1.6", features = ["union", "const_new"] }
 
 # font-kit (same registry package as gpui-pre-wgpu)
-font-kit = { package = "zed-font-kit", version = "0.14.1-zed" }
+font-kit = { package = "zed-font-kit", version = "0.3.0" }
 
 # ── Android ──────────────────────────────────────────────────────────────────
 
@@ -121,7 +121,7 @@ android_logger = "0.15"
 
 # wgpu renderer (Vulkan backend on Android)
 # Android uses Cosmic Text and system fonts; font-kit pulls in desktop Fontconfig.
-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.9" }
+gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0" }
 
 # TalkBack: exposes GPUI's AccessKit tree (accesskit 0.24, as gpui-pre).
 accesskit_android = "0.7.5"
@@ -133,7 +133,7 @@ uuid       = { version = "1", features = ["v5"] }
 # ── dev ──────────────────────────────────────────────────────────────────────
 
 [dev-dependencies]
-gpui = { package = "gpui-pre", version = "=0.3.9", default-features = false, features = ["test-support"] }
+gpui = { version = "=0.3.0", default-features = false, features = ["test-support"] }
 
 # ── profiles ─────────────────────────────────────────────────────────────────
 
@@ -146,11 +146,3 @@ strip         = true
 [profile.dev]
 opt-level = 0
 debug     = true
-
-# `gpui-pre-wgpu` 0.3.10 with its headless renderer behind an `offscreen` feature
-# instead of `test-support` / `bench-support`, a constructor that takes the wgpu
-# instance (iOS needs Metal), and methods that release its render target and
-# clear its sprite atlas between captures. Applications that enable `offscreen`
-# must patch it the same way.
-[patch.crates-io]
-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }

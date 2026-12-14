@@ -38,6 +38,18 @@ gpui_kit::actions!(
 // app-scope binding stole ⌘A from the editor's select-all.)
 gpui_kit::actions!(leanote, [QuickNewNote, QuickSyncNow, QuickForceSync]);
 
+/// `secondary-` (⌘ on macOS, Ctrl elsewhere) resolves against the host OS,
+/// which gpui 0.3 only does in `KeyBinding::load`; `KeyBinding::new` rejects
+/// the alias.
+pub(crate) fn secondary_binding(
+    keystrokes: &'static str,
+    action: impl gpui_kit::Action,
+    cx: &App,
+) -> gpui_kit::KeyBinding {
+    gpui_kit::KeyBinding::load(keystrokes, Box::new(action), None, false, None, cx)
+        .expect("valid keybinding")
+}
+
 /// Fixed overlay width. ADR-0003 said 680, but on a 13–14" laptop that
 /// spans most of the window; 560 reads as a floating palette (round 31).
 pub const OVERLAY_W: f32 = 560.;

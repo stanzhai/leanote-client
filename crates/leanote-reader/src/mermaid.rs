@@ -35,9 +35,10 @@ pub fn render_svg(src: &str, dark: bool) -> Result<String, String> {
             "sequence": {"useMaxWidth": false},
         })
     };
-    let renderer = merman::Renderer::new().with_engine(
-        merman::Engine::new().with_site_config(merman::MermaidConfig::from_value(cfg)),
-    );
+    let renderer = merman::Renderer::builder()
+        .with_site_config(merman::MermaidConfig::from_value(cfg))
+        .build()
+        .map_err(|e| e.to_string())?;
     match renderer.render(merman::RenderRequest::svg(
         src,
         merman::OperationControl::new(),

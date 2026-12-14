@@ -125,7 +125,7 @@ impl NotesTab {
     /// （vendored gpui-pre-mobile ios/events.rs），非根屏上从左缘
     /// `EDGE_SWIPE_START` 内起手、横向主导且累计右滑 ≥ `EDGE_SWIPE_MIN`
     /// 即 pop 一屏。只观察不消费——事件继续冒泡，列表竖滚不受影响。
-    fn on_edge_swipe_scroll(&mut self, ev: &gpui_kit::ScrollWheelEvent, cx: &mut Context<Self>) {
+    fn on_edge_swipe_scroll(&mut self, ev: &gpui_kit::ScrollEvent, cx: &mut Context<Self>) {
         if self.stack.len() < 2 {
             self.edge_swipe = None;
             return;
@@ -516,8 +516,8 @@ impl Render for NotesTab {
                     .pt(safe.top)
                     .bg(cx.theme().background)
                     // 边缘右滑返回（issue 17）
-                    .on_scroll_wheel(cx.listener(
-                        |this, ev: &gpui_kit::ScrollWheelEvent, _w, cx| {
+                    .on_scroll(cx.listener(
+                        |this, ev: &gpui_kit::ScrollEvent, _w, cx| {
                             this.on_edge_swipe_scroll(ev, cx)
                         },
                     ))
@@ -552,8 +552,8 @@ impl Render for NotesTab {
             .bg(cx.theme().background)
             .when(!is_root, |el| {
                 // 边缘右滑返回（issue 17）
-                el.on_scroll_wheel(
-                    cx.listener(|this, ev: &gpui_kit::ScrollWheelEvent, _w, cx| {
+                el.on_scroll(
+                    cx.listener(|this, ev: &gpui_kit::ScrollEvent, _w, cx| {
                         this.on_edge_swipe_scroll(ev, cx)
                     }),
                 )

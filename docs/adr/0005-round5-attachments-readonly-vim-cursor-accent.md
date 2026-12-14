@@ -66,3 +66,14 @@
 2. **`{`/`}`**：段落跳转（段落边界 = 空白行）。新增 `Motion::ParaBackward`/`ParaForward` 与 `para_forward`/`para_backward`（扫行找空白行；`}` 无下界时落 buffer 末尾——kit 对结尾 `\n` 的 virtual 行本身是空白行，与 vim 的末段停靠一致）。均为合法 operator 目标（`d}`/`y{`/`c}` 走 `ToParaForward`/`ToParaBackward`），进 normal+visual 键表与 preferred-col 刷新列表。`{`/`}` 是普通符号键（非 shifted），无需 app_shell 大小写还原。
 
 注意：`}` 停在空白行上，`}}` 连按会先停在中间空白行、再停到下一段落边界——从段落中间开始时 `d}` 删到下一空白行（不含该行），测试断言了 `}}`/`{`/`d}` 三条路径。
+
+## 追记六（2026-12-14）：依赖升级 — gpui 0.3.0 / gpui-kit 1.0.0，重新 vendor
+
+上游把 `gpui-pre` 改名为 `gpui`（0.3.0），平台层拆成 `gpui_platform*`、渲染器为 `gpui_renderer_wgpu`（wgpu 31.0.1）；`gpui-kit`/`gpui-base` 升到 1.0.0。追记二/四的 vendor 模式不变，目录与补丁集变化：
+
+1. **`vendor/gpui`（原 gpui-pre）**：保留 `prefers_ime_for_printable_keys` → `false`（追记二）；`debug_selector` 在仅开 `test-support` 的 release 测试里也记录（上游用 `debug_assertions` 门控，release `cargo test` 的 `debug_bounds` 会静默返回 None）；test 窗口 `start_window_move` 改 no-op；iOS 上 SVG 字体库补读 `/System/Library/Fonts`。
+2. **`vendor/gpui-base`**：保留追记四的 block caret、2px 光标与 accent 光标色，以及图片点击钩子（`MarkdownPlugin::configure` + `TextView::image_context_menu`）。
+3. **`vendor/wgpu-hal`**：只剩 Metal `buffer_alignment = 256`（iOS 模拟器 Metal 校验层要求）；`shader_barycentrics` 的 `respondsToSelector` 守卫上游 wgpu ≥ 30 已含。
+4. **不再需要的补丁**：`WindowInsets`/`Window::insets()`、GL 无 storage buffer 时的设备上限与 instance-data 传输（`gpui_renderer_wgpu` 已内建）、`handle_input` 的 `debug_assert_paint` 移除、resizable 的 `rebalance_shares`（上游新增 `ResizablePanel::fixed()`，定宽面板在容器缩放时保持宽度、拖拽仍可调，app 三栏布局改用它）。
+5. **app 侧适配**：`secondary-` 快捷键只能经 `KeyBinding::load` 按宿主 OS 解析（`secondary_binding` 助手）；`open_window` 变为异步 Task（桌面在 spawn 中 await，移动端保持失败即 panic）；`ScrollWheelEvent`/`on_scroll_wheel` 更名 `ScrollEvent`/`on_scroll`。
+6. **维护负担**：升级时重新 vendor 上述三个 crate 并重放带 `leanote:` 标记的补丁；`vendor/gpui-pre-mobile` 跟随 `gpui_platform*` 的 trait 变化（见其 Cargo.toml 头注释）。

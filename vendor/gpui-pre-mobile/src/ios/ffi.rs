@@ -620,7 +620,7 @@ pub fn run_app() {
                 },
                 |_, cx| cx.new(|_| gpui::Empty),
             )
-            .expect("Failed to open default window");
+            .detach();
             cx.activate(true);
         }
     });

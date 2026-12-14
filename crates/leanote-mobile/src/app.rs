@@ -501,7 +501,7 @@ impl Render for TabShell {
         };
         // iOS 26/27 悬浮 Tab 栏：脱离屏缘的圆角长条 + 玻璃质感（半透明
         // 胶囊 + 发丝描边 + 投影），图标 + 小字号标签，选中着 primary、
-        // 未选 muted。gpui-pre 0.3.9 无 backdrop blur，磨砂用半透明底色
+        // 未选 muted。gpui 0.3 无 backdrop blur，磨砂用半透明底色
         // 近似——框架支持背景模糊后升级（ponytail: 无真模糊，文字从
         // 胶囊下滚过时是清晰的）。
         // 玻璃底色：浅色近白不透明磨砂（白页上半透明白不可见），深色用

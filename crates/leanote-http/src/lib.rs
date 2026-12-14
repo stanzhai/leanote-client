@@ -49,7 +49,6 @@ pub fn router(store: Store) -> Router {
 
 pub(crate) struct Body(pub Bytes);
 
-#[axum::async_trait]
 impl<S: Send + Sync> FromRequest<S> for Body {
     type Rejection = Response;
     async fn from_request(req: Request, _s: &S) -> Result<Self, Self::Rejection> {

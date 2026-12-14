@@ -483,14 +483,6 @@ impl Element for SlashPanelElement {
     }
 }
 
-impl IntoElement for SlashPanelElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 /// 渲染浮层（deferred，画在编辑器之上）。`matches` 为空时不渲染。
 /// `shell`：AppShell 实体，格子点击/hover 回调经 `Entity::update` 回写
 /// （panel 元素 paint 期只有 `App`，没有 `Context<AppShell>`）。

@@ -1669,7 +1669,7 @@ impl AppShell {
             _ => {}
         }
         // Normal/visual: a shifted letter keeps its lowercase key with
-        // shift held (gpui-pre-macos events.rs) — restore the vim name
+        // shift held (gpui_platform_macos events.rs) — restore the vim name
         // for G/V. Shifted symbols (`$`, `:`) already arrive shifted
         // with the flag cleared.
         let key = if m.shift && ks.key.len() == 1 && ks.key.chars().all(|c| c.is_ascii_lowercase())
@@ -3127,12 +3127,14 @@ impl Render for AppShell {
                         resizable_panel()
                             .size(px(widths.left.unwrap_or(LEFT_W)))
                             .size_range(px(LEFT_RANGE.0)..px(LEFT_RANGE.1))
+                            .fixed()
                             .visible(false),
                     )
                     .child(
                         resizable_panel()
                             .size(px(widths.mid.unwrap_or(MID_W)))
                             .size_range(px(MID_RANGE.0)..px(MID_RANGE.1))
+                            .fixed()
                             .visible(false),
                     )
                     .child(resizable_panel().child(render_login(
@@ -3158,12 +3160,14 @@ impl Render for AppShell {
                         resizable_panel()
                             .size(px(widths.left.unwrap_or(LEFT_W)))
                             .size_range(px(LEFT_RANGE.0)..px(LEFT_RANGE.1))
+                            .fixed()
                             .child(nav_skeleton(dark, &glass)),
                     )
                     .child(
                         resizable_panel()
                             .size(px(widths.mid.unwrap_or(MID_W)))
                             .size_range(px(MID_RANGE.0)..px(MID_RANGE.1))
+                            .fixed()
                             .child(list_skeleton(dark)),
                     )
                     .child(resizable_panel().child(render_syncing(dark, lines, *done, *total, &t)));
@@ -3174,12 +3178,14 @@ impl Render for AppShell {
                         resizable_panel()
                             .size(px(widths.left.unwrap_or(LEFT_W)))
                             .size_range(px(LEFT_RANGE.0)..px(LEFT_RANGE.1))
+                            .fixed()
                             .visible(false),
                     )
                     .child(
                         resizable_panel()
                             .size(px(widths.mid.unwrap_or(MID_W)))
                             .size_range(px(MID_RANGE.0)..px(MID_RANGE.1))
+                            .fixed()
                             .visible(false),
                     )
                     .child(resizable_panel().child(render_sync_done(dark, summary, &t, cx)));
@@ -3323,6 +3329,7 @@ impl Render for AppShell {
                             resizable_panel()
                                 .size(px(widths2.mid.unwrap_or(MID_W)))
                                 .size_range(px(MID_RANGE.0)..px(MID_RANGE.1))
+                                .fixed()
                                 .child(self.render_list(dark, &t, window, cx)),
                         )
                     });
@@ -3334,6 +3341,7 @@ impl Render for AppShell {
                         resizable_panel()
                             .size(px(widths.left.unwrap_or(LEFT_W)))
                             .size_range(px(LEFT_RANGE.0)..px(LEFT_RANGE.1))
+                            .fixed()
                             .child(self.render_nav(dark, &t, window, cx)),
                     )
                     .child(resizable_panel().child(inner.child(reader)))
@@ -7138,28 +7146,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let _shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         cx.run_until_parked();
         cx.background_executor.allow_parking();
 
@@ -7233,28 +7231,18 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let _shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         cx.run_until_parked();
         cx.background_executor.allow_parking();
 
@@ -7357,28 +7345,18 @@ mod tests {
         )
         .unwrap();
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let _shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         cx.run_until_parked();
         cx.background_executor.allow_parking();
         cx.update(|cx| {
@@ -7496,24 +7474,18 @@ mod tests {
 
         cx.update(gpui_kit::init);
         let note_id = leanote_core::Id("n1".into());
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    })
-                })
-            })
-            .unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         // The note is open in the reader.
         window
             .update(cx, |shell, window, cx| {
@@ -7601,28 +7573,19 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
 
         // Select + open the editor (as a double-click on the row does).
@@ -7738,28 +7701,19 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -7829,28 +7783,19 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -7867,7 +7812,7 @@ mod tests {
         });
 
         // dd on the middle line eats its newline (no blank line left).
-        let key = |s: &str| gpui_kit::Keystroke::parse(s).unwrap();
+        let key = |s: &'static str| gpui_kit::Keystroke::parse(s).unwrap();
         cx.update(|window, cx| {
             shell_entity.update(cx, |shell, cx| {
                 shell.vim_key_down(&key("j"), window, cx); // to line 2
@@ -8196,28 +8141,19 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -8232,7 +8168,7 @@ mod tests {
         let content = shell_entity.read_with(&cx, |shell, _| {
             shell.editing.as_ref().unwrap().content.clone()
         });
-        let key = |s: &str| gpui_kit::Keystroke::parse(s).unwrap();
+        let key = |s: &'static str| gpui_kit::Keystroke::parse(s).unwrap();
 
         // V on line 1 selects the whole line (0..4 incl. `\n`).
         cx.update(|window, cx| {
@@ -8322,28 +8258,19 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -8358,8 +8285,8 @@ mod tests {
         let content = shell_entity.read_with(&cx, |shell, _| {
             shell.editing.as_ref().unwrap().content.clone()
         });
-        let key = |s: &str| gpui_kit::Keystroke::parse(s).unwrap();
-        let send = |cx: &mut gpui_kit::VisualTestContext, keys: &[&str]| {
+        let key = |s: &'static str| gpui_kit::Keystroke::parse(s).unwrap();
+        let send = |cx: &mut gpui_kit::VisualTestContext, keys: &[&'static str]| {
             cx.update(|window, cx| {
                 shell_entity.update(cx, |shell, cx| {
                     for k in keys {
@@ -8515,28 +8442,19 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true, // signed in: render the shell, not auth
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true, // signed in: render the shell, not auth
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -8646,34 +8564,25 @@ mod tests {
         cx.update(gpui_kit::init);
         // Same binding the real app registers in main.rs.
         cx.update(|cx| {
-            cx.bind_keys([gpui_kit::KeyBinding::new(
+            cx.bind_keys([crate::search_overlay::secondary_binding(
                 "secondary-t",
                 crate::search_overlay::ToggleFullPreview,
-                None,
+                cx,
             )]);
         });
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
-        let shell_entity = shell_entity.unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = window.entity(cx).unwrap();
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -8744,33 +8653,24 @@ mod tests {
         }
         cx.update(gpui_kit::init);
         cx.update(|cx| {
-            cx.bind_keys([gpui_kit::KeyBinding::new(
+            cx.bind_keys([crate::search_overlay::secondary_binding(
                 "secondary-t",
                 crate::search_overlay::ToggleFullPreview,
-                None,
+                cx,
             )]);
         });
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         window
             .update(cx, |shell, window, cx| {
                 let id = shell.visible_notes()[0].note_id.clone();
@@ -8824,27 +8724,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = Some(window.entity(cx).unwrap());
         let shell = shell_entity.unwrap();
         shell.update(cx, |s, _| {
             s.phase = Phase::Syncing {
@@ -8901,24 +8793,18 @@ mod tests {
         cx.update(gpui_kit::init);
 
         // --- Login phase: controls must render even with the nav hidden.
-        let login_window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            false,
-                            None,
-                            None,
-                            None,
-                        )
-                    })
-                })
-            })
-            .unwrap();
+        let login_window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                false,
+                None,
+                None,
+                None,
+            )
+        });
         let mut login_cx = gpui_kit::VisualTestContext::from_window(login_window.into(), cx);
         login_cx.update(|window, cx| window.draw(cx).clear(cx));
         let overlay = login_cx.debug_bounds("win-controls");
@@ -8944,24 +8830,18 @@ mod tests {
 
         // --- Shell phase, editor open: same top-right corner, and the
         // title-row toolbar must end left of the caption band.
-        let shell_window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    })
-                })
-            })
-            .unwrap();
+        let shell_window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         let note_id = note.note_id.clone();
         shell_window
             .update(cx, |shell, window, cx| {
@@ -9031,24 +8911,18 @@ mod tests {
             .unwrap();
 
         cx.update(gpui_kit::init);
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    })
-                })
-            })
-            .unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
         let note_id = note.note_id.clone();
         window
             .update(cx, |shell, window, cx| {
@@ -9157,27 +9031,19 @@ Element tree, entities, contexts."
             p.save(&dir);
         }
         cx.update(gpui_kit::init);
-        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
-        let window = cx
-            .update(|cx| {
-                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
-                    let shell = cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    });
-                    shell_entity = Some(shell.clone());
-                    shell
-                })
-            })
-            .unwrap();
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell_entity = Some(window.entity(cx).unwrap());
         cx.run_until_parked();
         cx.background_executor.allow_parking();
         let mut vcx = gpui_kit::VisualTestContext::from_window(window.into(), cx);
@@ -9205,23 +9071,26 @@ Element tree, entities, contexts."
             let _ = store.create_notebook("Existing", "").unwrap();
         }
         cx.update(gpui_kit::init);
-        let (window, shell_entity) = cx
-            .update(|cx| {
-                gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    })
+        let dir_win = dir.clone();
+        let open_task = cx.update(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
+                cx.new(|cx| {
+                    AppShell::new(
+                        window,
+                        cx,
+                        dir_win.clone(),
+                        crate::i18n::Lang::En,
+                        true,
+                        Some("user1".into()),
+                        None,
+                        None,
+                    )
                 })
             })
+        });
+        cx.run_until_parked();
+        let (window, shell_entity) = futures::FutureExt::now_or_never(open_task)
+            .expect("open_window should complete after run_until_parked")
             .unwrap();
         cx.run_until_parked();
         cx.background_executor.allow_parking();
@@ -9276,23 +9145,26 @@ Element tree, entities, contexts."
             // add_note writes IsDirty=1 (local-only row, never pushed).
         }
         cx.update(gpui_kit::init);
-        let (window, shell_entity) = cx
-            .update(|cx| {
-                gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    })
+        let dir_win = dir.clone();
+        let open_task = cx.update(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
+                cx.new(|cx| {
+                    AppShell::new(
+                        window,
+                        cx,
+                        dir_win.clone(),
+                        crate::i18n::Lang::En,
+                        true,
+                        Some("user1".into()),
+                        None,
+                        None,
+                    )
                 })
             })
+        });
+        cx.run_until_parked();
+        let (window, shell_entity) = futures::FutureExt::now_or_never(open_task)
+            .expect("open_window should complete after run_until_parked")
             .unwrap();
         cx.run_until_parked();
         let _ = window;
@@ -9328,29 +9200,44 @@ Element tree, entities, contexts."
         // Same bindings the real app registers in main.rs.
         cx.update(|cx| {
             cx.bind_keys([
-                gpui_kit::KeyBinding::new("secondary-n", crate::search_overlay::QuickNewNote, None),
-                gpui_kit::KeyBinding::new("secondary-s", crate::search_overlay::QuickSyncNow, None),
+                crate::search_overlay::secondary_binding(
+                    "secondary-n",
+                    crate::search_overlay::QuickNewNote,
+                    cx,
+                ),
+                crate::search_overlay::secondary_binding(
+                    "secondary-s",
+                    crate::search_overlay::QuickSyncNow,
+                    cx,
+                ),
                 // The old "cmd-" spelling parsed to key="" and never fired.
-                gpui_kit::KeyBinding::new("secondary-,", crate::search_overlay::OpenSettings, None),
+                crate::search_overlay::secondary_binding(
+                    "secondary-,",
+                    crate::search_overlay::OpenSettings,
+                    cx,
+                ),
             ]);
         });
-        let (window, shell_entity) = cx
-            .update(|cx| {
-                gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, |window, cx| {
-                    cx.new(|cx| {
-                        AppShell::new(
-                            window,
-                            cx,
-                            dir.clone(),
-                            crate::i18n::Lang::En,
-                            true,
-                            Some("user1".into()),
-                            None,
-                            None,
-                        )
-                    })
+        let dir_win = dir.clone();
+        let open_task = cx.update(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
+                cx.new(|cx| {
+                    AppShell::new(
+                        window,
+                        cx,
+                        dir_win.clone(),
+                        crate::i18n::Lang::En,
+                        true,
+                        Some("user1".into()),
+                        None,
+                        None,
+                    )
                 })
             })
+        });
+        cx.run_until_parked();
+        let (window, shell_entity) = futures::FutureExt::now_or_never(open_task)
+            .expect("open_window should complete after run_until_parked")
             .unwrap();
         cx.run_until_parked();
         cx.background_executor.allow_parking();

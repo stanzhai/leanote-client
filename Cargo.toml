@@ -2,42 +2,32 @@
 resolver = "2"
 members = ["crates/leanote-core", "crates/leanote-cli", "crates/leanote-http", "crates/leanote-app", "crates/leanote-mobile", "fake-server"]
 # leanote: path deps under the workspace dir auto-join the workspace; their
-# examples (e.g. gpui-pre's pattern.rs needs the zed-internal gpui_platform
+# examples (e.g. gpui's pattern.rs needs the zed-internal gpui_platform
 # crate) don't compile standalone. Keep them as deps only.
-exclude = ["vendor/gpui-pre", "vendor/gpui-pre-mobile"]
+exclude = ["vendor/gpui", "vendor/gpui-base", "vendor/wgpu-hal", "vendor/gpui-pre-mobile"]
 
 [workspace.package]
 edition = "2021"
 version = "3.1.0"
 
 [workspace.dependencies]
-rusqlite = { version = "0.31", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 [patch.crates-io]
-# leanote: vendored with one change — ElementInputHandler::prefers_ime_for_printable_keys
-# forced to false so a CJK IME cannot swallow printable keys before GPUI dispatch
-# (breaks vim normal mode). Re-vendor on gpui-pre upgrade. See ADR-0005.
-gpui-pre = { path = "vendor/gpui-pre" }
-# leanote: vendored with additions — ① block caret painting for vim normal
-# mode (set_block_cursor); ② image click hook: MarkdownPlugin::configure +
-# TextView::image_context_menu so a component-layer TextView can attach an
-# image click handler (right-click menu in previews) through .plugin().
-# Re-vendor on gpui-base upgrade. See ADR-0005.
+# leanote: vendored gpui 0.3.0 with minimal patches — ① prefers_ime_for_printable_keys
+# forced to false (vim normal mode + CJK IME, ADR-0005); ② debug_selector recorded
+# under feature = "test-support" in release test builds; ③ test window start_window_move
+# no-op; ④ iOS SVG system font dir fallback. Re-vendor on gpui upgrade.
+gpui = { path = "vendor/gpui" }
+# leanote: vendored gpui-base 1.0.0 with additions — ① block caret painting for vim
+# normal mode (set_block_cursor) + 2px bar caret + accent caret color; ② image click
+# hook: MarkdownPlugin::configure + TextView::image_context_menu. Re-vendor on
+# gpui-base upgrade. See ADR-0005.
 gpui-base = { path = "vendor/gpui-base" }
-# leanote: vendored with one change — shader_barycentrics probe guarded with
-# respondsToSelector (wgpu 30.0.1's fix backported). Xcode's Metal API
-# validation wraps the device in CaptureMTLDevice, which doesn't declare the
-# selector; objc2's generated send panics "method not found" and aborts at
-# startup. Re-vendor on wgpu upgrade (29.0.4 → check upstream fixed). See
-# .scratch/mobile/issues/12.
+# leanote: vendored wgpu-hal 31.0.1 with one change — Metal buffer_alignment = 256
+# so iOS simulator Metal validation doesn't abort on 128-byte uniform offsets.
+# (shader_barycentrics respondsToSelector check is upstream since wgpu 30.0.1.)
 wgpu-hal = { path = "vendor/wgpu-hal" }
-# leanote: vendored with two changes — ① device limits: ES 3.0 GL adapters
-# (Android emulator host-GPU translator; no storage buffers, compute limits 0)
-# get downlevel_webgl2_defaults() so request_device stops rejecting them;
-# ② uses_webgl_instance_data() is capability-based (no storage buffers) so
-# native ES 3.0 GL uses the uint-texture instance transport, not just WebGL2.
-# Re-vendor on gpui-pre-wgpu upgrade. See ADR-0005.
-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
 
 [profile.release]
 # Release size pass (2026-11-24): 170 MB → 108 MB measured on aarch64-darwin.
