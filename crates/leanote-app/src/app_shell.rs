@@ -8302,6 +8302,199 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Counted normal/visual commands (`2dd`, `d2d`, `2yy`, `2cc`, `dj`, `d2j`,
+    /// `dk`, `dG`, `dgg`, `2dw`/`d2w`/`2de`/`2db`/`2dh`/`2dl`, `2D`, `3x`,
+    /// `3rX`, `2p`, `3j`/`10j`/`2k`/`5G`/`1G`/`2gg`/`2$`, `V` + `2k` + `d` + `p`).
+    #[gpui_kit::test]
+    fn vim_counts_and_linewise_ops(cx: &mut gpui_kit::TestAppContext) {
+        let dir = std::env::temp_dir().join(format!("leanote-vimcnt-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let store = leanote_core::Store::open(dir.clone(), "user1".to_string()).unwrap();
+        let note = store
+            .add_note(leanote_core::NewNote {
+                title: "t".into(),
+                content: "l1\nl2\nl3\nl4\nl5\n".into(),
+                tags: vec![],
+                notebook_title: "nb".into(),
+                is_markdown: true,
+            })
+            .unwrap();
+
+        cx.update(gpui_kit::init);
+        let mut shell_entity: Option<gpui_kit::Entity<AppShell>> = None;
+        let window = cx
+            .update(|cx| {
+                cx.open_window(gpui_kit::WindowOptions::default(), |window, cx| {
+                    let shell = cx.new(|cx| {
+                        AppShell::new(
+                            window,
+                            cx,
+                            dir.clone(),
+                            crate::i18n::Lang::En,
+                            true,
+                            Some("user1".into()),
+                            None,
+                            None,
+                        )
+                    });
+                    shell_entity = Some(shell.clone());
+                    shell
+                })
+            })
+            .unwrap();
+        let shell_entity = shell_entity.unwrap();
+        let note_id = note.note_id.clone();
+        window
+            .update(cx, |shell, window, cx| {
+                shell.select_note(note_id, window, cx);
+                shell.start_editing(window, cx, true);
+            })
+            .unwrap();
+        cx.run_until_parked();
+        cx.background_executor.allow_parking();
+        let mut cx = gpui_kit::VisualTestContext::from_window(window.into(), cx);
+        cx.update(|window, cx| window.draw(cx).clear(cx));
+        let content = shell_entity.read_with(&cx, |shell, _| {
+            shell.editing.as_ref().unwrap().content.clone()
+        });
+        let key = |s: &str| gpui_kit::Keystroke::parse(s).unwrap();
+        let send = |cx: &mut gpui_kit::VisualTestContext, keys: &[&str]| {
+            cx.update(|window, cx| {
+                shell_entity.update(cx, |shell, cx| {
+                    for k in keys {
+                        shell.vim_key_down(&key(k), window, cx);
+                    }
+                });
+            });
+            cx.run_until_parked();
+        };
+        let reset = |cx: &mut gpui_kit::VisualTestContext, text: &str| {
+            cx.update(|window, cx| {
+                content.update(cx, |state, cx| state.replace_all(text, window, cx));
+                shell_entity.update(cx, |shell, cx| {
+                    shell.vim.reset();
+                    content.update(cx, |state, cx| {
+                        state.set_block_cursor(true, cx);
+                        state.set_selected_range(0..0, cx);
+                    });
+                });
+            });
+            cx.run_until_parked();
+        };
+
+        // 2dd on buffer with trailing newline deletes 2 full lines cleanly.
+        send(&mut cx, &["2", "d", "d"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "l3\nl4\nl5\n");
+            assert_eq!(shell_entity.read(cx).vim.register.as_deref(), Some("l1\nl2"));
+            assert_eq!(content.read(cx).selected_range(), 0..0);
+        });
+
+        // d2d deletes next 2 lines (`l3\nl4\n`).
+        send(&mut cx, &["d", "2", "d"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "l5\n");
+            assert_eq!(shell_entity.read(cx).vim.register.as_deref(), Some("l3\nl4"));
+        });
+
+        // 2dd on last 2 lines (no trailing newline) eats preceding `\n` and rests on row 0.
+        reset(&mut cx, "one\ntwo\nthree");
+        send(&mut cx, &["j", "2", "d", "d"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "one");
+            assert_eq!(content.read(cx).selected_range(), 0..0);
+        });
+
+        // 2yy + 2p pastes 2 lines twice below line 1.
+        reset(&mut cx, "a\nb\nc");
+        send(&mut cx, &["2", "y", "y", "2", "p"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "a\na\nb\na\nb\nb\nc");
+        });
+
+        // 2cc clears 2 lines into 1 empty line, enters insert with thin caret.
+        reset(&mut cx, "a\nb\nc");
+        send(&mut cx, &["2", "c", "c"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "\nc");
+            assert_eq!(shell_entity.read(cx).vim.mode, crate::vim::VimMode::Insert);
+            assert!(!content.read(cx).block_cursor());
+            assert_eq!(content.read(cx).selected_range(), 0..0);
+        });
+
+        // dj / d2j / dk / dG / dgg linewise operator+motion.
+        reset(&mut cx, "1\n2\n3\n4\n5");
+        send(&mut cx, &["d", "2", "j"]); // deletes lines 1..=3
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "4\n5"));
+        reset(&mut cx, "1\n2\n3\n4");
+        send(&mut cx, &["G", "d", "k"]); // from line 4, deletes 3 & 4
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "1\n2"));
+        reset(&mut cx, "1\n2\n3\n4");
+        send(&mut cx, &["2", "G", "d", "G"]); // from line 2 to end
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "1"));
+        reset(&mut cx, "1\n2\n3\n4");
+        send(&mut cx, &["3", "g", "g", "d", "g", "g"]); // from line 3 to start
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "4"));
+
+        // 2dw / d2w / 2de / 2db / 2dh / 2dl / 2D / 3x / 3rX
+        reset(&mut cx, "one two three\nfour");
+        send(&mut cx, &["2", "d", "w"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "three\nfour"));
+
+        reset(&mut cx, "one two\nthree");
+        send(&mut cx, &["d", "2", "w"]); // must not eat `\n`
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "\nthree"));
+
+        reset(&mut cx, "one two three");
+        send(&mut cx, &["2", "w", "2", "d", "b"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "three"));
+
+        reset(&mut cx, "abcdef");
+        send(&mut cx, &["3", "l", "2", "d", "h"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "adef"));
+
+        reset(&mut cx, "abcdef\nghi");
+        send(&mut cx, &["3", "x"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "def\nghi"));
+
+        reset(&mut cx, "abc\ndef\nghi");
+        send(&mut cx, &["l", "2", "D"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "a\nghi"));
+
+        reset(&mut cx, "hello\nworld");
+        send(&mut cx, &["l", "3", "r", "X"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "hXXXo\nworld");
+            assert_eq!(content.read(cx).selected_range(), 3..3);
+        });
+
+        // V + 2k upward linewise extension + d + p (clean register, no extra blank line).
+        reset(&mut cx, "l1\nl2\nl3\nl4");
+        send(&mut cx, &["G", "V", "2", "k", "d"]);
+        cx.update(|_, cx| {
+            assert_eq!(content.read(cx).value(), "l1");
+            assert_eq!(
+                shell_entity.read(cx).vim.register.as_deref(),
+                Some("l2\nl3\nl4")
+            );
+        });
+        send(&mut cx, &["p"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "l1\nl2\nl3\nl4"));
+
+        // 2V selects 2 lines immediately.
+        reset(&mut cx, "l1\nl2\nl3");
+        send(&mut cx, &["2", "V", "d"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).value(), "l3"));
+
+        // 1G jumps to line 1, 2$ jumps to end of line 2.
+        reset(&mut cx, "aa\nbbb\ncc");
+        send(&mut cx, &["G", "1", "G", "2", "$"]);
+        cx.update(|_, cx| assert_eq!(content.read(cx).selected_range(), 5..5));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// Issue 21 需求4/5: Enter list continuation and pair closing,
     /// driven through the real dispatch chain (capture hooks in the
     /// rendered editor column).
