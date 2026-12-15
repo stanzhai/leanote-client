@@ -4,6 +4,10 @@ name: mobile-check
 # iOS check 需 Xcode SDK（macos runner 原生满足）；Android check 需 NDK。
 on:
   push:
+    # Branches only: a tag names a commit its branch run already checked
+    # (releases are tagged right after the push), and the duplicate job
+    # competes with release.yml for the scarce macOS runners.
+    branches: ["**"]
     paths: ["crates/**", "fake-server/**", "mobile/**", "scripts/**", "Cargo.*", ".github/workflows/mobile-check.yml"]
   pull_request:
     paths: ["crates/**", "fake-server/**", "mobile/**", "scripts/**", "Cargo.*", ".github/workflows/mobile-check.yml"]

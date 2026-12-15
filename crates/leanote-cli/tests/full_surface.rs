@@ -104,12 +104,29 @@ fn quiet(home_dir: &PathBuf, args: &[&str], stdin: Option<&str>) -> (String, Str
     )
 }
 
+/// A spawned `serve`. Stopped when dropped, so a failing assertion cannot
+/// leak it — a leaked `serve` shadows the next spawn on the same port.
+struct Server(std::process::Child);
+
+impl Server {
+    /// Stop it now (the CLI then falls back to direct writes).
+    fn stop(self) {}
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 /// Spawn `leanote serve` on the default port against `home`'s data dir.
-fn spawn_server(home_dir: &PathBuf) -> std::process::Child {
+fn spawn_server(home_dir: &PathBuf) -> Server {
     // A leaked `serve` from an earlier failed test would shadow ours
-    // (bind -> AddrInUse -> silent exit). Clear the port first.
+    // (bind -> AddrInUse -> silent exit). Clear the port first. The
+    // binary is `leanote-cli`, the user-facing shim `leanote`: both spell.
     let _ = Command::new("bash")
-        .args(["-c", "pkill -f leanote\\ serve || true"])
+        .args(["-c", "pkill -f 'leanote(-cli)? serve' || true"])
         .status();
     std::thread::sleep(std::time::Duration::from_millis(200));
     let child = Command::new(bin())
@@ -122,13 +139,54 @@ fn spawn_server(home_dir: &PathBuf) -> std::process::Child {
         .spawn()
         .unwrap();
     // Wait for /api/ping to answer (bounded).
+    let server = Server(child);
     for _ in 0..100 {
         if std::net::TcpStream::connect(("127.0.0.1", 8913)).is_ok() {
-            return child;
+            return server;
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
     panic!("serve never came up on 8913");
+}
+
+/// Blank out what legitimately differs between two runs of the same
+/// command on identical stores: the random 24-hex id `add` generates, and
+/// timestamps of "now" (`2026-12-15 12:20`, minute resolution — the minute
+/// can tick between the offline and the online pass).
+fn norm_output(s: &str) -> String {
+    let mut out = String::new();
+    let mut chars = s.chars().peekable();
+    while let Some(c) = chars.next() {
+        if !c.is_ascii_hexdigit() {
+            out.push(c);
+            continue;
+        }
+        let mut run = c.to_string();
+        while let Some(&n) = chars.peek() {
+            if n.is_ascii_hexdigit() {
+                run.push(chars.next().unwrap());
+            } else {
+                break;
+            }
+        }
+        if run.len() == 24 {
+            out.push_str("<ID>");
+        } else if c.is_ascii_digit() {
+            // Digits are hex digits too, so the timestamp case has to
+            // follow the id case: `2026` continues as a date-time token.
+            while let Some(&n) = chars.peek() {
+                if n.is_ascii_digit() || n == '-' || n == ':' || n == ' ' {
+                    run.push(chars.next().unwrap());
+                } else {
+                    break;
+                }
+            }
+            out.push_str(if run.contains(':') { "<TIME>" } else { &run });
+        } else {
+            out.push_str(&run);
+        }
+    }
+    out
 }
 
 fn seed(home_dir: &PathBuf) -> String {
@@ -344,45 +402,7 @@ fn dual_mode_output_is_mode_invisible() {
         (&["add", "-t", "Added both", "-c", "body"], None),
         (&["list"], None),
     ];
-    // add generates a random id + current timestamp per side; normalize both.
-    let norm = |s: String| -> String {
-        let mut out = String::new();
-        let mut chars = s.chars().peekable();
-        while let Some(c) = chars.next() {
-            if c.is_ascii_hexdigit() {
-                let mut run = c.to_string();
-                while let Some(&n) = chars.peek() {
-                    if n.is_ascii_hexdigit() {
-                        run.push(chars.next().unwrap());
-                    } else {
-                        break;
-                    }
-                }
-                if run.len() == 24 {
-                    out.push_str("<ID>");
-                } else {
-                    out.push_str(&run);
-                }
-            } else if c.is_ascii_digit() {
-                let mut run = c.to_string();
-                while let Some(&n) = chars.peek() {
-                    if n.is_ascii_digit() || n == '-' || n == ':' || n == ' ' {
-                        run.push(chars.next().unwrap());
-                    } else {
-                        break;
-                    }
-                }
-                if run.contains(':') {
-                    out.push_str("<TIME>");
-                } else {
-                    out.push_str(&run);
-                }
-            } else {
-                out.push(c);
-            }
-        }
-        out
-    };
+    let norm = |s: &str| norm_output(s);
     // Phase 1 — server DOWN: run every case against the offline store.
     let off: Vec<_> = cases
         .iter()
@@ -390,16 +410,11 @@ fn dual_mode_output_is_mode_invisible() {
         .collect();
 
     // Phase 2 — server UP: same sequence on a fresh identical store.
-    let mut server = spawn_server(&h_online);
+    let server = spawn_server(&h_online);
     for ((args, stdin), off) in cases.iter().zip(&off) {
         let on = quiet(&h_online, args, *stdin);
         eprintln!("CASE {:?} OFF: {:?} ON: {:?}", args, off, on);
-        assert_eq!(
-            norm(off.0.clone()),
-            norm(on.0.clone()),
-            "stdout differs for {:?}",
-            args
-        );
+        assert_eq!(norm(&off.0), norm(&on.0), "stdout differs for {:?}", args);
         assert_eq!(off.2, on.2, "exit code differs for {:?}", args);
     }
 
@@ -430,8 +445,7 @@ fn dual_mode_output_is_mode_invisible() {
     drop(c);
     assert_eq!(dirty, 1);
 
-    server.kill().unwrap();
-    let _ = server.wait();
+    server.stop();
 
     // after the server dies, the CLI falls back to direct writes seamlessly
     let (out, _, code) = quiet(&h_online, &["edit", "aaaa1", "-t", "After shutdown"], None);
@@ -444,18 +458,37 @@ fn http_mode_error_paths_match_js() {
     let _guard = PortGuard::take();
     let h = home("http-err");
     seed(&h);
-    let mut server = spawn_server(&h);
+    let server = spawn_server(&h);
     let (out, err, code) = quiet(&h, &["edit", "zzzz9", "-t", "x"], None);
     assert_eq!((code, out.as_str()), (1, ""));
     assert_eq!(err, "API error: Note not found\n");
-    server.kill().unwrap();
-    let _ = server.wait();
+    server.stop();
 
     // Same input offline takes the file path: Note not found.
     let (_, err, code) = quiet(&h, &["edit", "zzzz9", "-t", "x"], None);
     assert_eq!(
         (code, err.as_str()),
         (1, "Error: Note \"zzzz9\" not found.\n")
+    );
+}
+
+#[test]
+fn norm_blanks_ids_and_timestamps_only() {
+    let list = concat!(
+        "01427e982a543e732555dcc6  2026-12-15 12:20  Added both\n",
+        "       aaaa11111111111111111111  2026-03-20 17:46  Renamed\n",
+        "  3 items: 2 tags\n"
+    );
+    // A date-time token takes the spaces after it with it; both sides trim
+    // the same way, so the comparison is unaffected.
+    assert_eq!(
+        norm_output(list),
+        "<ID>  <TIME>Added both\n       <ID>  <TIME>Renamed\n  3 items: 2 tags\n",
+        "the minute ticking between passes must not read as a difference"
+    );
+    assert_eq!(
+        norm_output("Created:  2026-12-15 12:20\nUpdated:  2026-03-20 17:46\n"),
+        "Created:  <TIME>\nUpdated:  <TIME>\n"
     );
 }
 
