@@ -68,6 +68,10 @@ pub struct Prefs {
     /// local FTS5 full-text search.
     #[serde(default)]
     pub search: SearchPrefs,
+    /// Self-update (ADR-0016): look for new releases in the background and
+    /// stage them; the restart stays a user click. Default on.
+    #[serde(default = "default_true")]
+    pub auto_update: bool,
  }
 
 /// Hybrid-search prefs (ADR-0015): `embedding` None = FTS-only search.
@@ -94,6 +98,7 @@ impl Default for Prefs {
             nav: NavStatePref::default(),
             export_dir: String::new(),
             search: SearchPrefs::default(),
+            auto_update: true,
         }
     }
 }
@@ -230,6 +235,7 @@ mod tests {
                     dim: Some(1536),
                 }),
             },
+            auto_update: false,
         };
         let dir = std::env::temp_dir().join(format!("lnprefs-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
@@ -247,6 +253,7 @@ mod tests {
         assert_eq!(old.accent, "");
         assert_eq!(old.export_dir, "");
         assert_eq!(old.nav, NavStatePref::default());
+        assert!(old.auto_update, "files predating the pref keep automatic updates on");
         // Round 5: files predating the glass pref get "medium".
         assert_eq!(old.glass, "medium");
         // UI round 10: legacy zoom steps (1.25/1.5/1.6) collapse to 1.2.

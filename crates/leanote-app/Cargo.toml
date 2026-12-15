@@ -57,17 +57,28 @@ knit-md-docx = "0.1.0"
 # History dialog: two-text unified patch for the kit Diff widget (same
 # version the kit itself vendors — already in Cargo.lock).
 similar = "2.7"
+# Self-update (updater.rs, ADR-0016): SHA-256 against the release asset's
+# GitHub digest, and the Windows portable zip. Both already compile for
+# this crate's tree (merman / knit-md-docx) — no new code in the build.
+sha2 = "0.11"
+zip = { version = "8", default-features = false, features = ["deflate"] }
 
 
-# Windows-only Win32 calls for the high-DPI viewport resync (main.rs
-# win_dpi_resync): FindWindow/GetClientRect/SetWindowPos. Same crate the
-# gpui Windows backend already links, so no new code in the tree.
+# Windows-only Win32 calls: the high-DPI viewport resync (main.rs
+# win_dpi_resync: FindWindow/GetClientRect/SetWindowPos) and the
+# Authenticode check on staged updates (updater_win_sign.rs). Same crate
+# the gpui Windows backend already links, so no new code in the tree.
 [target.'cfg(target_os = "windows")'.dependencies.windows]
 version = "0.62"
 features = [
   "Win32_Foundation",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
+  "Win32_Security_Cryptography",
+  # WTHelper* (signer chain lookup) are gated on both of these in windows-rs.
+  "Win32_Security_Cryptography_Catalog",
+  "Win32_Security_Cryptography_Sip",
+  "Win32_Security_WinTrust",
 ]
 
 [dev-dependencies]

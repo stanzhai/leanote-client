@@ -18,6 +18,7 @@ use gpui_kit::component::input::{
 };
 use gpui_kit::component::label::Label;
 use gpui_kit::component::menu::{ContextMenuExt, DropdownMenu, PopupMenuItem};
+use gpui_kit::component::notification::Notification;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::resizable_panel;
 use gpui_kit::component::searchable_list::SearchableVec;
@@ -67,6 +68,9 @@ const WIN_CONTROL_H: f32 = 32.;
 /// Total overlay width; the editor title row reserves it so the toolbar
 /// never slides under the caption band.
 const WIN_CONTROLS_W: f32 = WIN_CONTROL_W * 3.;
+/// Settings left-nav index of 关于 (last row of the section list in
+/// `open_settings`) — where the update toast lands (ADR-0016).
+const ABOUT_SECTION: usize = 4;
 
 pub enum Phase {
     Login,
@@ -209,6 +213,13 @@ pub struct AppShell {
     /// Incremental indexer future — own slot so `_task` writes (autosave
     /// timers, exports) never cancel an in-flight embed pass.
     index_task: Option<Task<()>>,
+    /// Self-update (updater.rs, ADR-0016): what Settings → 关于 shows.
+    /// `update_task` owns the check / download / install future.
+    update: crate::updater::Status,
+    update_task: Option<Task<()>>,
+    /// Section the next `open_settings` lands on (the update toast opens
+    /// 关于); None = the first section.
+    settings_section: Option<usize>,
     // --- Ticket 09 browse state ---
     nav: NavSelection,
     notebooks_open: bool,
@@ -410,6 +421,9 @@ impl AppShell {
             reindex_progress: None,
             index_busy: false,
             index_task: None,
+            update: crate::updater::Status::Idle,
+            update_task: None,
+            settings_section: None,
             nav: prefs
                 .nav
                 .selection
@@ -784,6 +798,174 @@ impl AppShell {
         let model = inputs.model.read(cx).value().to_string();
         let dim = inputs.dim.read(cx).value().trim().parse::<u32>().ok();
         self.set_embedding_prefs(base, key, model, dim, cx);
+    }
+
+    /// ADR-0016: look for a newer release. `auto` is the background pass
+    /// (every [`crate::updater::CHECK_INTERVAL`] and once the shell is
+    /// up): it honours the automatic-update pref, stages an installable
+    /// find right away and stays silent on failure; a manual check only
+    /// reports. Nothing runs while a check, download or install is in
+    /// flight.
+    pub(crate) fn check_for_update(&mut self, auto: bool, cx: &mut gpui_kit::Context<Self>) {
+        if !matches!(self.phase, Phase::Shell) || self.update.is_busy() {
+            return;
+        }
+        if auto && !crate::prefs::Prefs::load(&self.data_dir).auto_update {
+            return;
+        }
+        self.update = crate::updater::Status::Checking;
+        cx.notify();
+        let dir = self.data_dir.join("updates");
+        let lang = self.lang;
+        let work = cx.background_spawn(async move {
+            // The staged build of the version now running is obsolete.
+            crate::updater::discard_staged(&dir, crate::updater::VERSION);
+            crate::updater::fetch_latest()
+        });
+        self.update_task = Some(cx.spawn(async move |this, cx| {
+            let result = work.await;
+            let found = this
+                .update(cx, |shell, cx| shell.update_checked(auto, result, cx))
+                .unwrap_or(false);
+            if found && auto {
+                update_toast(i18n::Key::UpdateFoundToast, lang, &this, cx);
+            }
+        }));
+    }
+
+    /// Result of a check → status. True when a release now waits for the
+    /// user without anything else announcing it.
+    fn update_checked(
+        &mut self,
+        auto: bool,
+        result: Result<crate::updater::Release, String>,
+        cx: &mut gpui_kit::Context<Self>,
+    ) -> bool {
+        let dir = self.data_dir.join("updates");
+        match result {
+            // Offline or rate limited: the next tick retries; only a
+            // manual check needs to hear about it.
+            Err(e) => {
+                self.update = if auto {
+                    crate::updater::Status::Idle
+                } else {
+                    crate::updater::Status::Failed(e)
+                }
+            }
+            Ok(rel) if !crate::updater::is_newer(&rel.tag, crate::updater::VERSION) => {
+                self.update = crate::updater::Status::UpToDate;
+            }
+            Ok(rel) => {
+                let staged = crate::updater::is_staged(&dir, &rel.tag);
+                self.update = if staged {
+                    crate::updater::Status::Ready(rel)
+                } else {
+                    crate::updater::Status::Available(rel)
+                };
+                if auto && !staged && self.update.release().is_some_and(crate::updater::installable) {
+                    self.download_update(true, cx);
+                    return false;
+                }
+                cx.notify();
+                return true;
+            }
+        }
+        cx.notify();
+        false
+    }
+
+    /// ADR-0016: download, verify and stage the found release;
+    /// `restart_to_update` applies it. `auto` marks the background pass,
+    /// whose readiness toast is its only announcement.
+    pub(crate) fn download_update(&mut self, auto: bool, cx: &mut gpui_kit::Context<Self>) {
+        let crate::updater::Status::Available(rel) = &self.update else {
+            return;
+        };
+        let rel = rel.clone();
+        let Some(target) = crate::updater::target().ok().cloned() else {
+            return;
+        };
+        self.update = crate::updater::Status::Downloading { done: 0, total: 0 };
+        cx.notify();
+        let dir = self.data_dir.join("updates");
+        let lang = self.lang;
+        let (tx, rx) = smol::channel::unbounded::<(u64, u64)>();
+        let staging = rel.clone();
+        let work = cx.background_spawn(async move {
+            crate::updater::stage(&staging, &target, &dir, &mut |done, total| {
+                let _ = tx.try_send((done, total));
+            })
+        });
+        self.update_task = Some(cx.spawn(async move |this, cx| {
+            // Progress ticks until the download ends; then the unpack.
+            let result = loop {
+                match rx.recv().await {
+                    Ok((done, total)) => {
+                        let _ = this.update(cx, |shell, cx| {
+                            shell.update = crate::updater::Status::Downloading { done, total };
+                            cx.notify();
+                        });
+                    }
+                    Err(_) => {
+                        let _ = this.update(cx, |shell, cx| {
+                            shell.update = crate::updater::Status::Preparing;
+                            cx.notify();
+                        });
+                        break work.await;
+                    }
+                }
+            };
+            let ready = result.is_ok();
+            let _ = this.update(cx, |shell, cx| {
+                shell.update = match result {
+                    Ok(()) => crate::updater::Status::Ready(rel),
+                    Err(e) => crate::updater::Status::Failed(e),
+                };
+                cx.notify();
+            });
+            if ready && auto {
+                update_toast(i18n::Key::UpdateReadyToast, lang, &this, cx);
+            }
+        }));
+    }
+
+    /// ADR-0016: swap the staged build into the install and relaunch. The
+    /// open editor is flushed first — this process exits as soon as the
+    /// helper is up, so the 800ms autosave timer would never fire.
+    pub(crate) fn restart_to_update(&mut self, cx: &mut gpui_kit::Context<Self>) {
+        let crate::updater::Status::Ready(rel) = &self.update else {
+            return;
+        };
+        let tag = rel.tag.clone();
+        self.autosave_flush(cx);
+        self.update = crate::updater::Status::Installing;
+        cx.notify();
+        let dir = self.data_dir.join("updates");
+        let work = cx.background_spawn(async move { crate::updater::apply(&tag, &dir) });
+        self.update_task = Some(cx.spawn(async move |this, cx| {
+            // The helper only starts the new build once this process is gone.
+            let outcome = work.await.and_then(|relaunch| {
+                relaunch
+                    .spawn()
+                    .map_err(|e| format!("installed, but the relaunch failed: {e}"))
+            });
+            let _ = this.update(cx, |shell, cx| match outcome {
+                Ok(()) => cx.quit(),
+                Err(e) => {
+                    shell.update = crate::updater::Status::Failed(e);
+                    cx.notify();
+                }
+            });
+        }));
+    }
+
+    /// ADR-0016: the automatic-update pref (prefs.json `auto_update`).
+    pub(crate) fn set_auto_update(&mut self, on: bool, cx: &mut gpui_kit::Context<Self>) {
+        let dir = self.data_dir.clone();
+        let mut p = crate::prefs::Prefs::load(&dir);
+        p.auto_update = on;
+        p.save(&dir);
+        cx.notify();
     }
 
     /// 测试连接：background embed of one probe string; the returned
@@ -3923,6 +4105,9 @@ fn render_sync_done(
         .w_full()
         .on_click(cx.listener(|this, _ev, _window, cx| {
             this.phase = Phase::Shell;
+            // First sync done → the Settings surface exists now; the
+            // launch timer (main.rs) may have fired before this point.
+            this.check_for_update(true, cx);
             cx.notify();
         }));
     gpui_kit::base::v_flex()
@@ -4690,13 +4875,30 @@ impl AppShell {
                     }),
             );
         }
-        // Settings: centered dialog (issue 17 Q7).
+        // Settings: centered dialog (issue 17 Q7). ADR-0016: an accent dot
+        // while a newer release waits for the user.
         footer = footer.child(
-            Button::new("nav-settings")
-                .icon(AssetIcon::Cog)
-                .ghost()
-                .tooltip(i18n::t(lang, i18n::Key::TooltipSettings))
-                .on_click(cx.listener(|this, _ev, window, cx| this.open_settings(window, cx))),
+            gpui_kit::div()
+                .relative()
+                .child(
+                    Button::new("nav-settings")
+                        .icon(AssetIcon::Cog)
+                        .ghost()
+                        .tooltip(i18n::t(lang, i18n::Key::TooltipSettings))
+                        .on_click(cx.listener(|this, _ev, window, cx| this.open_settings(window, cx))),
+                )
+                .when(self.update.is_pending(), |el| {
+                    el.child(
+                        gpui_kit::div()
+                            .debug_selector(|| "nav-update-badge".into())
+                            .absolute()
+                            .top(px(3.))
+                            .right(px(3.))
+                            .size(px(6.))
+                            .rounded_full()
+                            .bg(theme::accent()),
+                    )
+                }),
         );
         nav = nav.child(footer);
 
@@ -4729,9 +4931,10 @@ impl AppShell {
     }
 
     /// Issue 17 Q7 / UI round 10: settings dialog — left section nav
-    /// (外观/编辑器/数据) + right rows. The build closure reruns every
-    /// frame (root.rs re-invokes the stored builder), so `shell.read(cx)`
-    /// per call keeps language live without reopening the dialog.
+    /// (外观/编辑器/搜索/数据/关于) + right rows. The build closure reruns
+    /// every frame (root.rs re-invokes the stored builder), so
+    /// `shell.read(cx)` per call keeps language live without reopening
+    /// the dialog.
     fn open_settings(&mut self, window: &mut Window, cx: &mut gpui_kit::Context<Self>) {
         let shell = cx.entity();
         // ADR-0014: theme picker entity must exist BEFORE the dialog
@@ -4780,7 +4983,9 @@ impl AppShell {
         )
         .detach();
         // Which section is selected, stable across the closure's frames.
-        let section: std::rc::Rc<std::cell::Cell<usize>> = std::rc::Rc::default();
+        let section = std::rc::Rc::new(std::cell::Cell::new(
+            self.settings_section.take().unwrap_or(0),
+        ));
         // ADR-0015: embedding inputs (prefilled from prefs); input changes
         // write prefs through immediately, like every other settings row.
         let emb = p0.search.embedding.clone().unwrap_or_default();
@@ -5289,7 +5494,7 @@ impl AppShell {
                         });
                 }
                 // ── 数据 / Data ────────────────────────────────────
-                _ => {
+                3 => {
                     right = right
                         .child(small_label(
                             format!(
@@ -5334,6 +5539,14 @@ impl AppShell {
                             )
                         });
                 }
+                // ── 关于 / About (ADR-0016) ─────────────────────────
+                _ => right = right.child(crate::updater::about_section(
+                    &shell_c,
+                    shell.read(cx).lang,
+                    dark,
+                    prefs.auto_update,
+                    &shell.read(cx).update,
+                )),
             }
 
             // Left nav: macOS System Settings style — icon + left-aligned
@@ -5352,6 +5565,7 @@ impl AppShell {
                 (i18n::Key::SectionEditor, AssetIcon::FileText),
                 (i18n::Key::SectionSearch, AssetIcon::Search),
                 (i18n::Key::SectionData, AssetIcon::Database),
+                (i18n::Key::SectionAbout, AssetIcon::Info),
             ]
             .into_iter()
             .enumerate()
@@ -5361,6 +5575,7 @@ impl AppShell {
                 nav = nav.child(
                     gpui_kit::base::h_flex()
                         .id(SharedString::from(format!("set-section-{ix}")))
+                        .debug_selector(move || format!("set-section-{ix}"))
                         .w_full()
                         .h_8()
                         .gap_2()
@@ -5407,6 +5622,17 @@ impl AppShell {
                 .bg(theme::material(Material::Popover, dark))
                 .child(content)
         });
+    }
+
+    /// Open Settings on a left-nav section; the update toast opens 关于.
+    pub(crate) fn open_settings_at(
+        &mut self,
+        section: usize,
+        window: &mut Window,
+        cx: &mut gpui_kit::Context<Self>,
+    ) {
+        self.settings_section = Some(section);
+        self.open_settings(window, cx);
     }
 
     /// ADR-0014: the follow-theme accent swatch — a 6-color pie wheel.
@@ -9264,6 +9490,172 @@ Element tree, entities, contexts."
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
+
+    fn found_release(tag: &str) -> crate::updater::Release {
+        crate::updater::Release {
+            tag: tag.into(),
+            url: format!("https://github.com/stanzhai/leanote-client/releases/tag/{tag}"),
+            asset: Some(crate::updater::Asset {
+                name: "artifact".into(),
+                url: String::new(),
+                size: 0,
+                digest: None,
+            }),
+        }
+    }
+
+    /// ADR-0016: what a check reports. A background pass keeps quiet on
+    /// failure and announces a find it cannot stage (this dev build);
+    /// a manual check only shows the result. The pref gates the pass.
+    #[gpui_kit::test]
+    fn update_check_sets_the_status(cx: &mut gpui_kit::TestAppContext) {
+        let dir = std::env::temp_dir().join(format!("leanote-update-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        cx.update(gpui_kit::init);
+        let window = cx.add_window(|window, cx| {
+            AppShell::new(
+                window,
+                cx,
+                dir.clone(),
+                crate::i18n::Lang::En,
+                true,
+                Some("user1".into()),
+                None,
+                None,
+            )
+        });
+        let shell = window.entity(cx).unwrap();
+        cx.run_until_parked();
+        cx.background_executor.allow_parking();
+
+        shell.update(cx, |shell, cx| {
+            let same = found_release(crate::updater::VERSION);
+            assert!(!shell.update_checked(false, Ok(same), cx), "nothing new to announce");
+            assert_eq!(shell.update, crate::updater::Status::UpToDate);
+
+            for auto in [false, true] {
+                assert!(shell.update_checked(auto, Ok(found_release("v9.9.9")), cx));
+                assert_eq!(shell.update, crate::updater::Status::Available(found_release("v9.9.9")));
+            }
+
+            assert!(!shell.update_checked(false, Err("http 403".into()), cx));
+            assert_eq!(shell.update, crate::updater::Status::Failed("http 403".into()));
+            assert!(!shell.update_checked(true, Err("offline".into()), cx));
+            assert_eq!(shell.update, crate::updater::Status::Idle, "a background failure stays silent");
+        });
+
+        crate::prefs::Prefs {
+            auto_update: false,
+            ..Default::default()
+        }
+        .save(&dir);
+        shell.update(cx, |shell, cx| shell.check_for_update(true, cx));
+        cx.update(|cx| {
+            assert_eq!(
+                shell.read(cx).update,
+                crate::updater::Status::Idle,
+                "pref off → no background check"
+            );
+        });
+        shell.update(cx, |shell, cx| shell.set_auto_update(true, cx));
+        assert!(crate::prefs::Prefs::load(&dir).auto_update, "the switch persists");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// ADR-0016: Settings → 关于 carries the baked version and the check
+    /// button, and swaps in the release's action as the state moves.
+    #[gpui_kit::test]
+    fn settings_about_section_shows_version_and_actions(cx: &mut gpui_kit::TestAppContext) {
+        let dir = std::env::temp_dir().join(format!("leanote-about-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        cx.update(gpui_kit::init);
+        let dir_win = dir.clone();
+        let open_task = cx.update(|cx| {
+            gpui_kit::open_window(gpui_kit::WindowOptions::default(), cx, move |window, cx| {
+                cx.new(|cx| {
+                    AppShell::new(
+                        window,
+                        cx,
+                        dir_win.clone(),
+                        crate::i18n::Lang::En,
+                        true,
+                        Some("user1".into()),
+                        None,
+                        None,
+                    )
+                })
+            })
+        });
+        cx.run_until_parked();
+        let (window, shell) = futures::FutureExt::now_or_never(open_task)
+            .expect("open_window should complete after run_until_parked")
+            .unwrap();
+        cx.run_until_parked();
+        cx.background_executor.allow_parking();
+        let mut cx = gpui_kit::VisualTestContext::from_window(window, cx);
+        let draw = |cx: &mut gpui_kit::VisualTestContext| {
+            cx.update(|window, cx| window.draw(cx).clear(cx))
+        };
+
+        cx.update(|window, cx| shell.update(cx, |this, cx| this.open_settings(window, cx)));
+        cx.run_until_parked();
+        draw(&mut cx);
+        let about = cx.debug_bounds("set-section-4").expect("About in the settings nav");
+        cx.simulate_click(about.center(), gpui_kit::Modifiers::none());
+        draw(&mut cx);
+        cx.debug_bounds("about-version").expect("version row");
+        cx.debug_bounds("about-check").expect("check button");
+
+        shell.update(&mut cx, |shell, cx| {
+            shell.update = crate::updater::Status::Available(found_release("v9.9.9"));
+            cx.notify();
+        });
+        draw(&mut cx);
+        cx.debug_bounds("about-install").expect("download action for a found release");
+
+        shell.update(&mut cx, |shell, cx| {
+            shell.update = crate::updater::Status::Ready(found_release("v9.9.9"));
+            cx.notify();
+        });
+        draw(&mut cx);
+        cx.debug_bounds("about-restart").expect("restart action once staged");
+
+        // The toast's entry point lands on 关于 without a nav click.
+        cx.update(|window, cx| {
+            shell.update(cx, |this, cx| this.open_settings_at(ABOUT_SECTION, window, cx))
+        });
+        cx.run_until_parked();
+        draw(&mut cx);
+        cx.debug_bounds("about-version").expect("the toast opens Settings on 关于");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// ADR-0016: a background pass found something — say so once. Clicking
+/// the toast opens Settings.
+fn update_toast(
+    message: i18n::Key,
+    lang: Lang,
+    shell: &gpui_kit::WeakEntity<AppShell>,
+    cx: &mut gpui_kit::AsyncApp,
+) {
+    let _ = shell.update_in(cx, |_, window, cx| {
+        window.push_notification(
+            Notification::info(i18n::t(lang, message))
+                .title(i18n::t(lang, i18n::Key::UpdateAvailable))
+                .on_click({
+                    let shell = shell.clone();
+                    move |_, window, cx| {
+                        let _ = shell.update(cx, |this, cx| {
+                            this.open_settings_at(ABOUT_SECTION, window, cx)
+                        });
+                    }
+                }),
+            cx,
+        );
+    });
 }
 
 /// Markdown `code` spans render with `theme.tokens.colors.accent` as a

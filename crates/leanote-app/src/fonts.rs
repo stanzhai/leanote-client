@@ -12,19 +12,31 @@
 //!
 //! Download runs on a background thread at boot: non-fatal by design. On
 //! failure the UI keeps the system font.
+//!
+//! The GitHub mirror list here also serves the self-updater (updater.rs).
 
 use std::io::Read;
 use std::path::PathBuf;
 
-/// Regular weight, v1.530. Direct asset URLs, tried in order: GitHub first,
-/// then mainland-reachable acceleration proxies (GitHub/objects.githubusercontent
-/// are commonly unreachable from mainland China). Same asset, magic-checked
-/// below — a proxy answering an HTML error page cannot sneak through.
-const WENKAI_URLS: [&str; 3] = [
-    "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKaiMono-Regular.ttf",
-    "https://ghfast.top/https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKaiMono-Regular.ttf",
-    "https://gh-proxy.com/https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKaiMono-Regular.ttf",
-];
+/// Regular weight, v1.530, straight from the GitHub release.
+const WENKAI_URL: &str = "https://github.com/lxgw/LxgwWenKai/releases/download/v1.530/LXGWWenKaiMono-Regular.ttf";
+
+/// Mainland-reachable acceleration proxies for GitHub release downloads
+/// (GitHub / objects.githubusercontent.com are commonly unreachable from
+/// mainland China). Each proxies the original URL unchanged, so only take
+/// a mirror's bytes when they can be checked against something (the ttf
+/// magic number here, the release digest in updater.rs).
+pub(crate) const GITHUB_MIRRORS: [&str; 2] = ["https://ghfast.top/", "https://gh-proxy.com/"];
+
+/// `url` on GitHub first, then behind each mirror — only for GitHub release
+/// URLs, and only when the caller can verify what comes back (`verified`).
+pub(crate) fn download_candidates(url: &str, verified: bool) -> Vec<String> {
+    let mut urls = vec![url.to_string()];
+    if verified && url.starts_with("https://github.com/") {
+        urls.extend(GITHUB_MIRRORS.iter().map(|m| format!("{m}{url}")));
+    }
+    urls
+}
 
 const FONT_FILE: &str = "LXGWWenKaiMono-Regular.ttf";
 
@@ -68,8 +80,8 @@ pub fn install_wenkai(dir: &std::path::Path) -> std::io::Result<()> {
         .build()
         .new_agent();
     let mut last_err: Option<std::io::Error> = None;
-    for url in WENKAI_URLS {
-        match fetch(&agent, url, &dest) {
+    for url in download_candidates(WENKAI_URL, true) {
+        match fetch(&agent, &url, &dest) {
             Ok(()) => return Ok(()),
             Err(e) => last_err = Some(e),
         }

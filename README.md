@@ -48,6 +48,31 @@ macOS .app — APFS/NTFS are case-insensitive so it can't be `leanote`),
 `scripts/gen-icons.sh` and committed under `packaging/` so CI needs no
 graphics toolchain.
 
+## Self-update (ADR-0016)
+
+The desktop app updates itself from this repo's GitHub Releases
+(`crates/leanote-app/src/updater.rs`):
+
+- **Discover** — `GET /repos/stanzhai/leanote-client/releases/latest` 10s
+  after launch, every 6h, and when the first sync finishes; the
+  `auto_update` pref (Settings → 关于, default on) gates the background pass.
+- **Version** — `build.rs` bakes the CI tag (`VERSION=vX.Y.Z`) into the binary
+  and Settings → 关于 shows it. Only such a build replaces itself; a `git
+  describe` / Cargo.toml build can find a release but only links to it.
+- **Artifact** — picked by the packaging names
+  (`Leanote_<tag>_macos_<arch>.dmg`, `…_windows_<x64|arm64>_portable.zip`,
+  `…_linux_<arch>.AppImage`), SHA-256-checked against the API's asset
+  `digest`, fetched from GitHub and, when that fails, from the mirrors in
+  `fonts.rs` (a mirror's bytes are only accepted with a digest).
+- **Install** — staged under `<data dir>/updates/<tag>/` in the background;
+  the swap happens on the user's 重启以更新: macOS mounts the DMG, copies the
+  `.app` with `ditto` and requires a valid `codesign` (same Team ID as the
+  running app when it has one); Windows unpacks the portable zip and, for a
+  signed install, requires the same Authenticode signer; an AppImage replaces
+  itself in place (deb installs link to the release instead).
+- `LEANOTE_NO_UPDATE_CHECK=1` disables the background check (tests and demo
+  sessions already skip it).
+
 ## Mobile (iOS / Android)
 
 Read-mostly companion app on the same gpui stack (`gpui-pre-mobile` vendored

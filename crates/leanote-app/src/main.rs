@@ -20,6 +20,7 @@ mod single_instance;
 mod slash_panel;
 mod theme;
 mod theme_registry;
+mod updater;
 mod vim;
 mod window_state;
 
@@ -753,6 +754,24 @@ fn leanote_main() {
                 // Review item 2: returning user → background incr sync (non-blocking).
                 if signed_in {
                     let _ = shell.update(cx, |s, cx| s.sync_now(cx));
+                }
+
+                // ADR-0016: look for a newer release in the background —
+                // 10s after launch, then every 6h. The shell ignores the
+                // call until it has a Settings surface to act on a result.
+                // Demo sessions (fake server) and tests stay offline.
+                if std::env::var_os("LEANOTE_NO_UPDATE_CHECK").is_none()
+                    && std::env::var_os("LEANOTE_FAKE_SERVER").is_none()
+                {
+                    let shell = shell.clone();
+                    cx.spawn(async move |cx| {
+                        smol::Timer::after(std::time::Duration::from_secs(10)).await;
+                        loop {
+                            let _ = shell.update(cx, |s, cx| s.check_for_update(true, cx));
+                            smol::Timer::after(updater::CHECK_INTERVAL).await;
+                        }
+                    })
+                    .detach();
                 }
 
                 // Demo helper: auto-submit the fake login for screenshots.

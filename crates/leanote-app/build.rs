@@ -18,4 +18,5 @@ fn main() {
         // resource at link time.
         res.compile().unwrap();
     }
+    bake_version();
 }
