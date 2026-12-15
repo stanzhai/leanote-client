@@ -30,6 +30,15 @@ disk_note() {
   printf '::notice title=%s::%s\n' "$1" "$(printf '%s' "$2" | tr -s ' \n' ' ')"
 }
 
+# The command that fails goes out the same way — line and text — so the
+# cause is readable without a login: v3.1.25's macos-x64 run died after
+# the last disk readout with nothing but "exit code 1". ERR traps are a
+# bash feature; macOS /bin/sh is bash, so this is a no-op elsewhere. No
+# errtrace: a failing subshell then reports once, from its caller.
+if [ -n "${BASH_VERSION:-}" ]; then
+  trap 'code=$?; line=$LINENO; cmd=$BASH_COMMAND; printf "::error title=package-macos.sh (%s) failed::line %s: %s (exit %s)\n" "$ARCH" "$line" "$(printf '%s' "$cmd" | tr -s "\n" " " | cut -c1-400)" "$code"' ERR
+fi
+
 echo "==> cargo build --release --target $TARGET"
 (cd "$ROOT" && cargo build --release --workspace --target "$TARGET")
 
@@ -180,7 +189,18 @@ if [ -n "${LEANOTE_CI_CLEAN:-}" ]; then
   disk_note "du data volume top level" "$(sudo du -xsh /System/Volumes/Data/* \
     2>/dev/null | sort -h | tail -8)"
 fi
-hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null
+# Hosted runners reject hdiutil now and then ("No child processes",
+# "Resource busy"); retry before giving up on an otherwise finished build.
+attempt=0
+until hdiutil create -volname "$APP_NAME" -srcfolder "$STAGING" -ov -format UDZO "$DMG" >/dev/null; do
+  attempt=$((attempt + 1))
+  if [ "$attempt" -ge 3 ]; then
+    printf '::error title=hdiutil::create failed %s times\n' "$attempt"
+    exit 1
+  fi
+  echo "==> hdiutil create failed (attempt $attempt), retrying"
+  sleep 5
+done
 rm -rf "$STAGING"
 
 # Re-apply icon positions + background on the finished image (Symlink and
