@@ -710,20 +710,31 @@ fn prev_char(text: &Rope, offset: usize) -> usize {
     text.floor_char_boundary(offset.saturating_sub(1))
 }
 
+/// Byte length of the same-class run (keyword / punct / blank) starting at
+/// `offset`; 0 at the buffer end. Every char counts its own width — a run
+/// like `iPhone手机` mixes 1- and 3-byte chars.
+fn run_len(text: &Rope, offset: usize) -> usize {
+    let mut chars = text.chars_at(offset).peekable();
+    match chars.peek() {
+        None => 0,
+        Some(&first) => {
+            let class = class_of(first);
+            chars
+                .take_while(|c| class_of(*c) == class)
+                .map(char::len_utf8)
+                .sum()
+        }
+    }
+}
+
 /// `w`: next word start. Three-class vim semantics: finish the current
 /// class run, then skip blanks (across newlines) to the next keyword or
 /// punct run. An empty line is a stop in itself.
 fn word_forward(text: &Rope, cursor: usize) -> usize {
     let len = text.len();
     let mut offset = cursor.min(len);
+    offset += run_len(text, offset);
     let mut chars = text.chars_at(offset).peekable();
-    if let Some(&c) = chars.peek() {
-        let class = class_of(c);
-        while chars.peek().is_some_and(|&c| class_of(c) == class) {
-            offset += c.len_utf8();
-            chars.next();
-        }
-    }
     while let Some(&c) = chars.peek() {
         if c == '\n' && is_blank_row(text, row_of(text, offset)) {
             return offset;
@@ -786,16 +797,7 @@ fn word_backward(text: &Rope, cursor: usize) -> usize {
 /// End of the keyword/punct run starting at `offset`, expressed as the
 /// offset of the run's LAST char (where a block caret rests after `e`).
 fn run_end(text: &Rope, offset: usize) -> usize {
-    let mut end = offset;
-    let mut chars = text.chars_at(offset).peekable();
-    if let Some(&c) = chars.peek() {
-        let class = class_of(c);
-        while chars.peek().is_some_and(|&c| class_of(c) == class) {
-            end += c.len_utf8();
-            chars.next();
-        }
-    }
-    prev_char(text, end)
+    prev_char(text, offset + run_len(text, offset))
 }
 
 /// `e`: end of the current word when the caret sits before its last
@@ -805,27 +807,15 @@ fn word_end(text: &Rope, cursor: usize) -> usize {
     let len = text.len();
     let mut offset = cursor.min(len);
     // The block caret covers the char AT `offset`.
-    if offset < len {
-        let cur = text.chars_at(offset).next().unwrap();
-        let class = class_of(cur);
-        if class != CharClass::Blank {
-            let mut chars = text.chars_at(offset).peekable();
-            let mut end = offset;
-            while let Some(&c) = chars.peek() {
-                if class_of(c) != class {
-                    break;
-                }
-                end += c.len_utf8();
-                chars.next();
-            }
-            // Strictly inside the run (a same-class char follows the
-            // caret's char): rest on the run's last char.
-            if end > next_char(text, offset) {
-                return prev_char(text, end);
-            }
-            // On the run's last char: skip past it, find the next run.
-            offset = end;
+    if offset < len && class_of(text.chars_at(offset).next().unwrap()) != CharClass::Blank {
+        let end = offset + run_len(text, offset);
+        // Strictly inside the run (a same-class char follows the caret's
+        // char): rest on the run's last char.
+        if end > next_char(text, offset) {
+            return prev_char(text, end);
         }
+        // On the run's last char: skip past it, find the next run.
+        offset = end;
     }
     // Skip blanks to the next non-blank run; an empty line is a stop.
     let mut chars = text.chars_at(offset).peekable();
@@ -1941,6 +1931,27 @@ mod tests {
         // Mixed run boundary: CJK followed directly by punct.
         let mixed: Rope = "你好,x".into();
         assert_eq!(word_forward(&mixed, 0), 6); // -> `,`
+    }
+
+    #[test]
+    fn word_motions_mixed_width_runs() {
+        // Regression: the run loops advanced by the FIRST char's byte length,
+        // so `w` on an ASCII-led CJK run landed mid-char (char_col's slice
+        // panicked — the hold-`w` crash) and `e` on a CJK-led ASCII tail
+        // overshot the buffer end (prev_char panicked).
+        let text: Rope = "iPhone手机 rest".into();
+        assert_eq!(word_forward(&text, 0), 13);
+        assert_eq!(word_backward(&text, 13), 0);
+        assert_eq!(word_end(&text, 0), 9); // 机
+        assert_eq!(word_end(&text, 9), 16); // t
+        assert_eq!(word_end_backward(&text, 13), 9);
+        let crash: Rope = "a你好啊 x".into();
+        assert_eq!(char_col(&crash, word_forward(&crash, 0)), 5);
+        let led: Rope = "x 你好ab c".into();
+        assert_eq!(word_forward(&led, 0), 2);
+        assert_eq!(word_forward(&led, 2), 11);
+        assert_eq!(word_end(&led, 0), 9); // b
+        assert_eq!(run_end(&led, 2), 9);
     }
 
     #[test]
