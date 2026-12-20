@@ -98,6 +98,16 @@ impl Status {
             _ => None,
         }
     }
+
+    /// Download completion in whole percent — the one number the label and
+    /// the bar both show (`Progress::value` is `0..=100`); `None` until the
+    /// size is known.
+    fn percent(&self) -> Option<u64> {
+        match self {
+            Self::Downloading { done, total } if *total > 0 => Some(done * 100 / total),
+            _ => None,
+        }
+    }
 }
 
 /// The running install: what [`apply`] replaces. All three variants exist
@@ -592,7 +602,16 @@ pub fn apply(tag: &str, updates_dir: &Path) -> Result<Relaunch, String> {
             relaunch_open(pid, &replaced, &live)
         }
         Target::WindowsDir { dir } => {
-            relaunch_windows(pid, &swap_files(dir, &staged)?, &dir.join(WIN_EXE))
+            let exe = dir.join(WIN_EXE);
+            let relaunch = relaunch_windows(pid, &swap_files(dir, &staged)?, &exe);
+            leanote_core::logging::log(
+                "update",
+                format!(
+                    "relaunch: waiting for pid {pid}, then starting {}",
+                    exe.display()
+                ),
+            );
+            relaunch
         }
         Target::AppImage { file } => {
             #[cfg(unix)]
@@ -702,6 +721,8 @@ fn swap_file(staged: &Path, live: &Path) -> Result<(), String> {
 pub struct Relaunch {
     program: PathBuf,
     args: Vec<std::ffi::OsString>,
+    /// Extra environment for the helper.
+    env: Vec<(&'static str, std::ffi::OsString)>,
 }
 
 impl Relaunch {
@@ -715,14 +736,10 @@ impl Relaunch {
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt as _;
-            // The quoting inside is cmd's own (`start "" "path"`); Rust's
-            // would reach it escaped.
-            for arg in &self.args {
-                cmd.raw_arg(arg);
-            }
-            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+            cmd.args(&self.args).creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         }
-        cmd.stdin(std::process::Stdio::null())
+        cmd.envs(self.env.iter().map(|(k, v)| (k, v)))
+            .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()?;
@@ -748,6 +765,7 @@ fn relaunch_open(pid: u32, replaced: &Path, app: &Path) -> Relaunch {
             replaced.as_os_str().into(),
             app.as_os_str().into(),
         ],
+        env: vec![],
     }
 }
 
@@ -763,22 +781,54 @@ fn relaunch_run(pid: u32, file: &Path) -> Relaunch {
             pid.to_string().into(),
             file.as_os_str().into(),
         ],
+        env: vec![],
     }
 }
 
-/// Windows: two seconds for the old process to exit, drop its renamed exe,
-/// `start` the new one.
-fn relaunch_windows(_pid: u32, replaced: &Path, exe: &Path) -> Relaunch {
+/// Windows relaunch script, for the Windows PowerShell 5.1 every Windows
+/// ships: wait for the quitting process — half a minute, then force it, it
+/// was asked to quit and has already flushed its edits — drop its renamed
+/// exe, start the new build. Every value arrives by environment, so no
+/// quoting reaches a shell; the outcome lands in `logs/app.log`.
+const WIN_RELAUNCH: &str = r#"
+$oldPid = $env:LEANOTE_UPDATE_PID; $oldExe = $env:LEANOTE_UPDATE_OLD; $exe = $env:LEANOTE_UPDATE_EXE; $log = $env:LEANOTE_UPDATE_LOG
+$env:LEANOTE_UPDATE_PID = $null; $env:LEANOTE_UPDATE_OLD = $null; $env:LEANOTE_UPDATE_EXE = $null; $env:LEANOTE_UPDATE_LOG = $null
+$t0 = Get-Date
+while (((Get-Date) - $t0).TotalSeconds -lt 30 -and (Get-Process -Id $oldPid -ErrorAction SilentlyContinue)) { Start-Sleep -Milliseconds 100 }
+$forced = $false
+if (Get-Process -Id $oldPid -ErrorAction SilentlyContinue) { Stop-Process -Id $oldPid -Force -ErrorAction SilentlyContinue; $forced = $true; Start-Sleep -Seconds 1 }
+Remove-Item -LiteralPath $oldExe -Force -ErrorAction SilentlyContinue
+try { Start-Process -FilePath $exe -ErrorAction Stop; $outcome = 'started' } catch { $outcome = 'start failed: ' + $_ }
+if ($log) { Add-Content -Path $log -Encoding UTF8 -Value ('[{0}] [update] relaunch: waited {1:0} ms for pid {2}, forced: {3}, {4}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), ((Get-Date) - $t0).TotalMilliseconds, $oldPid, $forced, $outcome) }
+"#;
+
+/// Windows: the single-instance lock is released only once the old process
+/// is really gone. The old helper slept two seconds and raced it — the new
+/// build found the port taken, relayed "focus" to the one still exiting and
+/// quit. gpui's own `cx.restart()` uses this PowerShell shape.
+fn relaunch_windows(pid: u32, replaced: &Path, exe: &Path) -> Relaunch {
+    let powershell = std::env::var_os("SystemRoot")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| r"C:\Windows".into())
+        .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
     Relaunch {
-        program: "cmd.exe".into(),
+        program: powershell,
         args: vec![
-            "/C".into(),
-            format!(
-                "ping -n 3 127.0.0.1 >NUL & del /F /Q \"{}\" & start \"\" \"{}\"",
-                replaced.display(),
-                exe.display()
-            )
-            .into(),
+            "-NoProfile".into(),
+            "-NonInteractive".into(),
+            "-Command".into(),
+            WIN_RELAUNCH.into(),
+        ],
+        env: vec![
+            ("LEANOTE_UPDATE_PID", pid.to_string().into()),
+            ("LEANOTE_UPDATE_OLD", replaced.as_os_str().into()),
+            ("LEANOTE_UPDATE_EXE", exe.as_os_str().into()),
+            (
+                "LEANOTE_UPDATE_LOG",
+                leanote_core::logging::log_path()
+                    .map(PathBuf::into_os_string)
+                    .unwrap_or_default(),
+            ),
         ],
     }
 }
@@ -864,15 +914,11 @@ pub fn about_section(
         }
         Status::Failed(e) => small(format!("{}: {e}", t(crate::i18n::Key::UpdateFailed)), error),
         // Until the first chunk lands the total is unknown: no percentage.
-        Status::Downloading { done: _, total: 0 } => {
-            small(t(crate::i18n::Key::UpdateDownloading).to_string(), muted)
-        }
-        Status::Downloading { done, total } => small(
-            format!(
-                "{} {}%",
-                t(crate::i18n::Key::UpdateDownloading),
-                done * 100 / total
-            ),
+        Status::Downloading { .. } => small(
+            match status.percent() {
+                Some(p) => format!("{} {p}%", t(crate::i18n::Key::UpdateDownloading)),
+                None => t(crate::i18n::Key::UpdateDownloading).to_string(),
+            },
             muted,
         ),
         Status::Available(rel) if installable(rel) => {
@@ -959,10 +1005,7 @@ pub fn about_section(
         }
         Status::Idle => small(String::new(), muted),
     };
-    let progress = match status {
-        Status::Downloading { done, total } if *total > 0 => Some(*done as f32 / *total as f32),
-        _ => None,
-    };
+    let progress = status.percent().map(|p| p as f32);
 
     gpui_kit::base::v_flex()
         .gap_2()
@@ -1412,6 +1455,57 @@ mod tests {
             "a failed swap leaves the live file alone"
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn download_percent_is_the_bar_scale() {
+        // The kit's `Progress::value` is 0..=100: a 0..1 ratio filled the
+        // bar to 1% while the label read 100.
+        let downloading = Status::Downloading {
+            done: 350_000,
+            total: 700_000,
+        };
+        assert_eq!(downloading.percent(), Some(50));
+        assert_eq!(
+            Status::Downloading { done: 7, total: 7 }.percent(),
+            Some(100)
+        );
+        assert_eq!(
+            Status::Downloading { done: 0, total: 0 }.percent(),
+            None,
+            "unknown size: no percentage"
+        );
+        assert_eq!(Status::UpToDate.percent(), None);
+    }
+
+    #[test]
+    fn windows_relaunch_hands_the_helper_its_targets() {
+        let relaunch = relaunch_windows(
+            4242,
+            Path::new(r"C:\Apps\Leanote.old.exe"),
+            Path::new(r"C:\Apps\Leanote.exe"),
+        );
+        assert!(relaunch
+            .program
+            .to_string_lossy()
+            .ends_with(r"System32\WindowsPowerShell\v1.0\powershell.exe"));
+        let args: Vec<_> = relaunch
+            .args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            &args[..],
+            ["-NoProfile", "-NonInteractive", "-Command", WIN_RELAUNCH]
+        );
+        let env: std::collections::BTreeMap<_, _> = relaunch
+            .env
+            .iter()
+            .map(|(k, v)| (*k, v.to_string_lossy().into_owned()))
+            .collect();
+        assert_eq!(env["LEANOTE_UPDATE_PID"], "4242");
+        assert_eq!(env["LEANOTE_UPDATE_OLD"], r"C:\Apps\Leanote.old.exe");
+        assert_eq!(env["LEANOTE_UPDATE_EXE"], r"C:\Apps\Leanote.exe");
     }
 
     #[test]

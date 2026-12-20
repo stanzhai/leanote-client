@@ -17,7 +17,8 @@
 3. **下载**：按 `scripts/package-*` 的命名规则选取本平台产物。GitHub API 的 `digest: sha256:…` 与字节数都必须对上才落盘；直连失败后走 `fonts.rs` 的同一组大陆镜像——镜像的字节只有在有 digest 可校验时才被接受，且只对 `https://github.com/` 的 URL 启用。
 4. **安装**：后台下载、校验、解包并暂存到 `<数据目录>/updates/<tag>/`；只有用户点「重启以更新」才切换安装位置，重启前先 flush 编辑器。
    - **macOS**：`hdiutil` 挂载 DMG，`ditto` 取出 `Leanote.app`，`codesign --verify --deep --strict`；运行中的应用若有 Team ID，新包必须同一 Team。切换是同卷 rename（旧包改名为 `.Leanote.app.old`，新包就位），任一步失败回滚；`/bin/sh` 助手等旧进程退出后删旧包并 `open` 新包。
-   - **Windows**：取便携 zip 解包，不用 NSIS 安装器。运行中的 exe 若有 Authenticode 签名，新 exe 必须是同一签名者指纹（WinVerifyTrust + WTHelper 签名链）。运行中的 exe 只能改名不能覆盖：先改名为 `Leanote.old.exe`，写入新 exe 失败则改回；`cmd /C … & del … & start` 助手重启。
+   - **Windows**：取便携 zip 解包，不用 NSIS 安装器。运行中的 exe 若有 Authenticode 签名，新 exe 必须是同一签名者指纹（WinVerifyTrust + WTHelper 签名链）。运行中的 exe 只能改名不能覆盖：先改名为 `Leanote.old.exe`，写入新 exe 失败则改回；助手重启——系统自带 Windows PowerShell 的 `powershell.exe -NoProfile -Command <脚本>`，按 PID 轮询等旧进程退出（上限 30 秒，超时强杀——用户已点过重启、编辑器已 flush），再删 `Leanote.old.exe` 并 `Start-Process` 新 exe；PID、路径、日志路径经环境变量传入（与 gpui 自带 `cx.restart()` 同形），结果写 `logs/app.log`。
+  - 2026-12-20 追记：Windows 助手原为 `cmd /C ping -n 3 … & start`——固定睡两秒，不等旧进程真正退出；单实例锁（`single_instance.rs`，端口 59590）到进程退出才释放，旧进程退出慢于两秒时新实例撞锁、向正在退出的旧实例转发 focus 后自己静默退出，表现为「更新后重启没起来」。撞锁现在也记一行 `app.log`（`[instance]`）。
    - **Linux**：只有 AppImage 自更新（同目录临时文件 + rename 原子替换）；deb 等包管理器安装显示「前往下载」。AppImage 没有签名体系，通道只有 TLS + digest。
 5. **界面**：设置新增「关于」节——版本、自动更新开关、检查更新、立即更新 / 前往下载、发布说明、下载进度、重启以更新。有新版本待处理时，导航栏的设置按钮带角标；后台发现或下载完成各弹一次通知，点击打开设置。
 

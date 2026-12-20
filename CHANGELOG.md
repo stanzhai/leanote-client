@@ -7,6 +7,10 @@
 
 - **修复：vim 模式长按 `w` 崩溃（`w`/`e` 在中英混排词上落点错位）**：词运动按"同类字符连续段"推进的循环里，每步加的是段首字符的字节长度而非当前字符的。`iPhone手机` 这类 ASCII 开头后接中文的词，偏移落进多字节字符中间，`char_col` 的 `slice` 触发 `byte index is not on a char boundary` panic（`app.log` 里 12-10 起就有同一条 panic 的记录）；`你好ab` 这类中文开头后接 ASCII 的词则偏移过冲，`e` 冲过缓冲区末尾时 `floor_char_boundary` 越界 panic。长按会遍历全文的词，迟早撞上；光标直接落在混排词上单按同样触发。修复：新增 `run_len`（逐字符累加自身字节长度），`word_forward`/`run_end`/`word_end` 三处同构循环统一走它。其余可连按、可带计数的动作（`b` `ge` `h l j k x { } 0 $ ^ G`、`dd yy cc dw de db cw`、visual 模式各 motion、`999999` 计数）经真实按键管线在混排缓冲上各连按 400 次，选区始终落在字符边界——它们的步进只走 `prev_char`/`next_char`（floor/ceil）或行首偏移，天然对齐。回归测试 `word_motions_mixed_width_runs`。
 
+- **修复：设置「关于」的更新下载进度条与百分比不一致**：kit 1.0.0 起 `Progress::value` 是 `0..=100`，升级依赖时这一处漏改、仍传 `0..1` 比例——文字读到 100% 时进度条只填 1%。文字与进度条现在同取 `Status::percent()`（整数百分比），大小未知时两者都不显示。
+
+- **修复：Windows 更新后重启没起来**：重启助手是 `cmd /C ping -n 3 … & start`——固定睡两秒，不等旧进程真正退出；单实例锁（`single_instance.rs`，端口 59590）要到进程退出才释放，旧进程退出慢于两秒时新实例撞锁、向正在退出的旧实例转发 focus 后自己静默退出。换成 gpui 自带 `cx.restart()` 的做法：系统自带的 Windows PowerShell 按 PID 轮询等旧进程退出（上限 30 秒，超时强杀——此时用户已点过重启、编辑器已 flush），再删 `Leanote.old.exe`、`Start-Process` 新 exe；PID / 路径 / 日志路径走环境变量（不经 shell 转义），等待时长与启动结果写 `app.log`（`[update]`），撞单实例锁也记一行（`[instance]`），下次再出问题能从日志定位。
+
 ## 3.1.18（2026-11-11）
 
 - **移动端：底部 Tab 栏改 iOS 26/27 悬浮玻璃胶囊（issue 20）**：全宽 sidebar 底色栏 → 脱离屏缘的圆角长条悬浮胶囊（`pb(safe_bottom+8)` 底隙 + 两侧 16px 留边 + `rounded_full` + 发丝描边 + 投影），浅色近实白磨砂 / 深色白色薄雾（`white@0.10`，iOS 深色玻璃比背景亮），选中 primary / 未选 muted 不变。gpui-pre 0.3.9 无 backdrop blur，磨砂为半透明近似（代码内 `ponytail:` 注释标了升级路径）。iOS / Android 模拟器截图 + 像素复核（深色胶囊 ≈42 vs 页面 19 与公式吻合）。

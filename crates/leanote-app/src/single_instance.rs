@@ -28,6 +28,13 @@ pub fn acquire() -> Result<TcpListener, ()> {
     match TcpListener::bind(("127.0.0.1", port())) {
         Ok(l) => Ok(l),
         Err(_) => {
+            leanote_core::logging::log(
+                "instance",
+                format!(
+                    "port {} busy: relaying focus to the running instance, exiting",
+                    port()
+                ),
+            );
             // Best-effort focus relay; failure just means the other instance
             // is shutting down — exit anyway, single instance is the contract.
             if let Ok(mut s) = std::net::TcpStream::connect(("127.0.0.1", port())) {
