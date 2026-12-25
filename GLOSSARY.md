@@ -42,7 +42,8 @@
 ## 搜索
 
 - **混合检索 (Hybrid search)** — 统一搜索核心的两路模式：全文索引排名 + 向量索引余弦相似度，经 RRF（Reciprocal Rank Fusion，k=60）融合；任一路缺席自动单路退化，四端（⌘K / CLI / MCP / 移动端）同一核心。未配置 Embedding 服务或其不可达时退化为纯全文检索，不报错。
-- **全文索引 (FTS index)** — notes 的 FTS5 虚表（bundled SQLite 自带 FTS5），索引文本经 bigram 预处理（中英文 run 统一双字切分 + 单字，子串语义，1~2 字/字母查询可命中），写入由 `update_fts` 在 `add_note`/`update_note`/`apply_sync_notes` 三个写入口统一维护（不用 SQL trigger：bigram 需在 Rust 侧预处理）；检索入口做廉价对账以自愈外部直写 SQLite 的漂移。取代原"全库载入内存子串匹配"。桌面与移动端共用。
+- **标题命中优先 (Title hits first)** — 搜索结果的排序规则：标题单独满足整个查询的笔记排在最前（标题短的在前，与查询完全一致者居首），其后才是正文 / 标签命中，按融合排名。多词查询要求标题含全部词才算标题命中。
+- **全文索引 (FTS index)** — notes 的 FTS5 虚表（bundled SQLite 自带 FTS5），索引文本经 bigram 预处理（中英文 run 统一双字切分 + 单字，子串语义，1~2 字/字母查询可命中），写入由 `update_fts` 在 `add_note`/`update_note`/`apply_sync_notes` 三个写入口统一维护（不用 SQL trigger：bigram 需在 Rust 侧预处理）；检索入口做廉价对账以自愈外部直写 SQLite 的漂移。查询侧每个字母数字段各成一个短语、段间 AND：多词查询命中同时含所有词的笔记（不限相邻、不限列），单词查询仍是子串语义。取代原"全库载入内存子串匹配"。桌面与移动端共用。
 - **向量索引 (Vector index)** — sqlite-vec 虚表，仅桌面写入（Embedding 后台索引器）；移动端 v1 无此路，检索自动退化为纯全文。模型/维度记录在 search_meta，变更后须重建索引。
 - **Embedding 服务 (Embedding service)** — 用户在设置「搜索」分区配置的 OpenAI 兼容接口（BaseURL / API Key / 模型）；配置本身即主动选择，允许指向本地端点。仅桌面持有该配置。
 - **重建索引 (Reindex)** — 手动触发的全量回填（FTS + 向量），模型或维度变更后必须执行；增量索引自动进行，回填不自动。

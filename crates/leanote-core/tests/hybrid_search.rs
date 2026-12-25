@@ -202,6 +202,47 @@ fn reindex_fts_repairs_drift() {
     );
 }
 
+#[test]
+fn multi_word_query_matches_all_words_anywhere() {
+    // Regression: the query used to be ONE phrase over every run's bigrams,
+    // but the index stores the next run's unigrams between runs — so any
+    // query with a separator ("this week") matched nothing.
+    let s = store("multi-word");
+    let titled = add(&s, "This week", "周重点工作跟进", &[], true);
+    let apart = add(&s, "Plan", "do this before the last week ends", &[], true);
+    add(&s, "only week", "no other word", &[], true);
+    assert_eq!(
+        ids(&s.search("this week", 10).unwrap()),
+        vec![titled.note_id.0.clone(), apart.note_id.0.clone()],
+        "every word required, in any column and order; title hit first"
+    );
+}
+
+#[test]
+fn title_matches_outrank_body_matches() {
+    let s = store("title-first");
+    // Keyword-dense bodies outrank titles under plain BM25 — for the
+    // body-only hit, and (FTS5 normalizes by whole-row size) for the longer
+    // title backed by a short body too.
+    let body = add(&s, "Journal", &"week ".repeat(50), &[], true);
+    let longer = add(&s, "This week of StarGraph", "week week", &[], true);
+    let titled = add(&s, "This week", &"notes ".repeat(50), &[], true);
+    assert_eq!(
+        ids(&s.search("week", 10).unwrap()),
+        vec![
+            titled.note_id.0.clone(),
+            longer.note_id.0.clone(),
+            body.note_id.0.clone()
+        ],
+        "title hits first, shortest title first, then the body hit"
+    );
+    assert_eq!(
+        ids(&s.search("week", 1).unwrap()),
+        vec![titled.note_id.0.clone()],
+        "title hit survives the limit"
+    );
+}
+
 // --- live end-to-end vector path against a local embeddings server ---
 
 /// Minimal OpenAI-compatible /embeddings server: vectors keyed on the
@@ -337,6 +378,27 @@ fn hybrid_e2e_vec_and_fts_fused_with_rrf() {
     s.reindex_embedding(&cfg2, |_, _| {}).unwrap();
     assert_eq!(s.index_stats().0, 2, "rebuild re-embedded all");
     assert_eq!(s.index_stats().2, "test-model-2");
+}
+
+#[test]
+fn title_first_holds_after_vector_fusion() {
+    let mut s = store("title-first-vec");
+    // The fake embedder keys on lowercase "apple": the dense body gets the
+    // nearest vector [1,0], "Apple pie" only [0,1] — and plain BM25 favors
+    // the dense body too, so without the title rule the body would lead.
+    let body = add(&s, "Journal", &"apple ".repeat(50), &[], true);
+    let titled = add(&s, "Apple pie", "plain", &[], true);
+    let cfg = EmbeddingConfig {
+        base_url: spawn_embed_server(),
+        api_key: "k".to_string(),
+        model: "m".to_string(),
+        dim: Some(2),
+    };
+    s.embed_stale(&cfg, |_, _| {}).unwrap();
+    let hits = search_hybrid(&s, Some(&cfg), "apple", 10);
+    assert_eq!(hits[0].note.note_id, titled.note_id, "title hit leads");
+    assert_eq!(hits[1].note.note_id, body.note_id);
+    assert_eq!(hits[1].matched_via, vec!["fts", "vec"]);
 }
 
 #[test]

@@ -4,8 +4,10 @@
 //! holding bigram-preprocessed text, rows managed from the Rust write seams
 //! ([`update_fts`]). Chinese-oriented preprocessing: CJK runs become char
 //! bigrams (plus unigrams so 1-char queries hit), latin/digit runs become
-//! lowercase words. Query side emits the same bigrams wrapped in one FTS5
-//! phrase — phrase adjacency over bigrams == substring semantics for CJK.
+//! lowercase words. Query side emits the same bigrams, one FTS5 phrase per
+//! run, phrases AND-ed — phrase adjacency over bigrams == substring
+//! semantics inside a run; a multi-word query hits notes containing every
+//! word. Title matches lead the results, the rest follow by relevance.
 //!
 //! Vector path: `vec_notes` (sqlite-vec vec0, created by [`Store::embed_stale`])
 //! is probed per query; any failure (no table, extension missing, embed API
@@ -59,20 +61,17 @@ pub fn bigram_tokenize(text: &str) -> Vec<String> {
     out
 }
 
-/// Query-side tokenization: per run → bigrams only (1-char run → unigram).
-/// A phrase over these tokens matches any longer run containing the query
-/// run as a substring.
-fn query_tokenize(text: &str) -> Vec<String> {
-    fn flush(run: &mut Vec<char>, out: &mut Vec<String>) {
-        if run.is_empty() {
-            return;
-        }
+/// Query-side tokenization: per run → bigrams only (1-char run → unigram),
+/// one token list per run. A phrase over one run's tokens matches any
+/// longer run containing the query run as a substring. Runs stay separate:
+/// the index puts the next run's unigrams between runs, so a phrase
+/// spanning a word boundary never matches.
+fn query_phrases(text: &str) -> Vec<Vec<String>> {
+    fn flush(run: &mut Vec<char>, out: &mut Vec<Vec<String>>) {
         if run.len() == 1 {
-            out.push(run[0].to_string());
-        } else {
-            for w in run.windows(2) {
-                out.push(w.iter().collect());
-            }
+            out.push(vec![run[0].to_string()]);
+        } else if run.len() > 1 {
+            out.push(run.windows(2).map(|w| w.iter().collect()).collect());
         }
         run.clear();
     }
@@ -89,15 +88,31 @@ fn query_tokenize(text: &str) -> Vec<String> {
     out
 }
 
-/// FTS5 MATCH expression for a raw user query: one quoted phrase over the
-/// query tokens (tokens never contain `"` — it's a separator — so no
-/// escaping is needed). None when the query has no indexable token.
+/// FTS5 MATCH expression for a raw user query, every column: one quoted
+/// phrase per alphanumeric run, phrases AND-ed — "this week" hits every
+/// note containing both words.
 pub(crate) fn fts_expr(query: &str) -> Option<String> {
-    let toks = query_tokenize(query);
-    if toks.is_empty() {
-        return None;
-    }
-    Some(format!("\"{}\"", toks.join(" ")))
+    match_expr(query, "")
+}
+
+/// The same match restricted to the title column: true when the title alone
+/// satisfies the query.
+pub(crate) fn title_expr(query: &str) -> Option<String> {
+    match_expr(query, "title:")
+}
+
+/// Each phrase is column-filtered by `column` ("" = every column). Tokens
+/// never contain `"` — it's a separator — so quoting needs no escaping.
+/// None when the query has no indexable token.
+fn match_expr(query: &str, column: &str) -> Option<String> {
+    let phrases = query_phrases(query);
+    (!phrases.is_empty()).then(|| {
+        phrases
+            .iter()
+            .map(|toks| format!("{column}\"{}\"", toks.join(" ")))
+            .collect::<Vec<_>>()
+            .join(" ")
+    })
 }
 
 /// Text that gets indexed/embedded: markdown bodies keep their text
@@ -192,17 +207,27 @@ pub(crate) fn update_fts_body(
     Ok(())
 }
 
-/// FTS candidates (note ids) ranked by BM25, live notes only.
-fn fts_candidates(conn: &Connection, query: &str, fetch: i64) -> Vec<String> {
-    let Some(expr) = fts_expr(query) else {
+/// FTS candidates (note ids) matching `expr` (FTS5 MATCH text; None =
+/// nothing), live notes only. `bm25` = all-column relevance order; else
+/// shortest title first. FTS5's bm25 normalizes by whole-row size, so for
+/// the title-only query a long body would bury an exact-title match.
+fn fts_candidates(conn: &Connection, expr: Option<&str>, bm25: bool, fetch: i64) -> Vec<String> {
+    let Some(expr) = expr else {
         return Vec::new();
     };
-    let sql = "SELECT f.note_id FROM notes_fts f
+    let order = if bm25 {
+        "bm25(notes_fts), f.rowid"
+    } else {
+        "length(n.Title), f.rowid"
+    };
+    let sql = format!(
+        "SELECT f.note_id FROM notes_fts f
         JOIN notes n ON n.NoteId = f.note_id
         WHERE notes_fts MATCH ?1
           AND n.IsTrash=0 AND n.LocalIsDelete=0 AND n.IsDeleted=0
-        ORDER BY bm25(notes_fts), f.rowid LIMIT ?2";
-    let Ok(mut stmt) = conn.prepare(sql) else {
+        ORDER BY {order} LIMIT ?2"
+    );
+    let Ok(mut stmt) = conn.prepare(&sql) else {
         return Vec::new();
     };
     stmt.query_map(params![expr, fetch], |r| r.get::<_, String>(0))
@@ -312,7 +337,22 @@ pub fn search_hybrid(
         return Vec::new();
     }
     reconcile_fts(&store.conn);
-    let fts = fts_candidates(&store.conn, query, fts_fetch(limit));
+    let fts = fts_candidates(
+        &store.conn,
+        fts_expr(query).as_deref(),
+        true,
+        fts_fetch(limit),
+    );
+    // Notes whose title alone satisfies the query lead the results, shortest
+    // title first (an exact-title match is the shortest there is). LIMIT -1
+    // = uncapped: every title hit must be recognised, whatever its
+    // all-column rank.
+    let title_rank: std::collections::HashMap<String, usize> =
+        fts_candidates(&store.conn, title_expr(query).as_deref(), false, -1)
+            .into_iter()
+            .enumerate()
+            .map(|(i, id)| (id, i))
+            .collect();
     let vec: Vec<String> = match embedding_config {
         Some(cfg) if store.vec_loaded => {
             // one embed call for the query; any failure → degrade to FTS
@@ -324,9 +364,13 @@ pub fn search_hybrid(
         }
         _ => Vec::new(),
     };
+    let mut fused = rrf_fuse(&fts, &vec);
+    // Title matches first (shortest title first), then body/tag matches;
+    // the stable sort keeps the fused order inside the second group.
+    fused.sort_by_key(|(id, _, _)| title_rank.get(id).copied().unwrap_or(usize::MAX));
     let kw_lower = query.to_lowercase();
     let mut out = Vec::new();
-    for (note_id, _score, via) in rrf_fuse(&fts, &vec).into_iter().take(limit) {
+    for (note_id, _score, via) in fused.into_iter().take(limit) {
         // get_note = live filter: vec KNN may surface trashed/deleted rows
         let Ok(Some(note)) = store.get_note(&Id(note_id)) else {
             continue;
@@ -428,6 +472,16 @@ mod tests {
             Some("\"me ee et ti in ng\"")
         );
         assert_eq!(fts_expr("  ,, "), None);
+        // one phrase per run, AND-ed; the title-only twin is column-filtered
+        assert_eq!(
+            fts_expr("this week").as_deref(),
+            Some("\"th hi is\" \"we ee ek\"")
+        );
+        assert_eq!(
+            title_expr("this week").as_deref(),
+            Some("title:\"th hi is\" title:\"we ee ek\"")
+        );
+        assert_eq!(title_expr("  ,, "), None);
     }
 
     #[test]

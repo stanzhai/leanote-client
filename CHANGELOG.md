@@ -2,6 +2,7 @@
 
 
 ## Unreleased
+- **修复：带空格/标点的查询搜不到（`this week` 搜不到 `This week`），搜索结果改为标题命中优先**：① 根因在查询侧的 FTS5 表达式——把整句所有词的 bigram 拼成**一个**短语，而索引侧每个字母数字段先出单字再出双字，下一段的单字正好夹在两段的双字之间，跨词边界的短语永远匹配不上：凡是含分隔符、且末段 ≥2 字的查询（`this week`、`This Week`、`leanote 搜索`）必然零结果。既有用例全是单词或连续中文，没覆盖到。改为每段各成一个短语、段间 AND：含全部词即命中，不限相邻、不限列。② 排序：原先纯按 BM25（+ RRF），正文里关键词密集的笔记会压过标题命中——实测 `week` 把正文里的 `1week` 排在标题就是 `This week` 的笔记前面。现在标题单独满足查询的笔记排在最前、标题短的在前（与查询完全一致的自然居首），其余保持原融合顺序，混合检索的向量结果也压不到标题命中之上。标题组内不按标题列 BM25 排：FTS5 的 bm25 按整行长度归一化，长正文会把精确标题命中埋掉。iOS Swift 端 `Search.swift` 同步移植。回归：`multi_word_query_matches_all_words_anywhere` / `title_matches_outrank_body_matches` / `title_first_holds_after_vector_fusion`；真实库副本上 `this week` → `This week`、`This week of StarGraph`、`Rust正式入坑`（正文含 this-week-in-rust）。已知未做：多词查询的词在正文里不相邻时，摘录仍按整句原词开窗，落空就显示摘要。
 
 - **release 包体精简（零功能损失）**：`Leanote` 二进制 170.3 → 83.8 MB（−51%），DMG 67.5 → 41.2 MB，`leanote-cli` 7.6 → 4.9 MB。两处改动：① 工作区 `[profile.release]` 补 `strip = true` + `lto = "fat"` + `codegen-units = 1`（实测 170 → 108 MB；`opt-level` 保持默认 3 不动渲染/typst 热路径，panic 保持 unwind——gpui/wgpu 的 abort 语义未验证）。② 编辑器语法从 issue 21 的 35 语法全量聚合裁到 17 种常用语言（markdown/rust/javascript/typescript/tsx/python/bash/c/cpp/go/java/css/html/yaml/toml/sql/diff），清单外 fence 回退纯代码块着色；cypher/json 语法 kit 本就没有，无回退。验证：`package-macos.sh` aarch64 全量构建 + 隔离数据目录（`LEANOTE_DATA` + `LEANOTE_INSTANCE_PORT`）启动冒烟 12s 存活、DB/prefs 初始化正常；6 平台 CI 同一 profile 生效。
 
