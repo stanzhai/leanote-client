@@ -209,6 +209,11 @@ pub const TOKEN: &str = "faketoken42";
 ///
 /// Call inside `#[tokio::test]` / a runtime; the server task dies with it.
 pub async fn start() -> FakeServer {
+    start_on("127.0.0.1:0").await
+}
+
+/// Start the fake server on an explicit address (the standalone bin binds a fixed port).
+pub async fn start_on(addr: &str) -> FakeServer {
     let inner = Arc::new(Mutex::new(Inner::default()));
     let app = Router::new()
         .route("/api/auth/login", post(login))
@@ -264,7 +269,7 @@ pub async fn start() -> FakeServer {
                 next.run(req).await
             },
         ));
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
     let port = listener.local_addr().unwrap().port();
     tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
 

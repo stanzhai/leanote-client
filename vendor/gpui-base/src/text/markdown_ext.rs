@@ -120,6 +120,9 @@ impl<'a> MarkdownParseContext<'a> {
 pub struct MarkdownNode {
     name: SharedString,
     text: SharedString,
+    /// Whether the plugin set the text, so an empty one stays empty instead
+    /// of falling back to the node's source.
+    text_set: bool,
     markdown: SharedString,
     accessibility_label: Option<SharedString>,
     data: Arc<dyn Any + Send + Sync>,
@@ -135,6 +138,7 @@ impl MarkdownNode {
         Self {
             name: name.into(),
             text: SharedString::default(),
+            text_set: false,
             markdown: SharedString::default(),
             accessibility_label: None,
             data: Arc::new(data),
@@ -190,7 +194,7 @@ impl MarkdownNode {
     }
 
     pub(crate) fn with_inline_source(mut self, source: &str) -> Self {
-        if self.text.is_empty() {
+        if !self.text_set {
             self.text = source.to_string().into();
         }
         if self.markdown.is_empty() {
@@ -199,9 +203,13 @@ impl MarkdownNode {
         self
     }
 
-    /// Set the text representation of this custom node.
+    /// Set the text representation of this custom node. Without one, an
+    /// inline node takes its Markdown source. An empty text marks an inline
+    /// node that copies nothing, such as a marker drawn after the words: it
+    /// takes no part in a text selection.
     pub fn text(mut self, text: impl Into<SharedString>) -> Self {
         self.text = text.into();
+        self.text_set = true;
         self
     }
 

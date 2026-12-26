@@ -77,3 +77,7 @@
 4. **不再需要的补丁**：`WindowInsets`/`Window::insets()`、GL 无 storage buffer 时的设备上限与 instance-data 传输（`gpui_renderer_wgpu` 已内建）、`handle_input` 的 `debug_assert_paint` 移除、resizable 的 `rebalance_shares`（上游新增 `ResizablePanel::fixed()`，定宽面板在容器缩放时保持宽度、拖拽仍可调，app 三栏布局改用它）。
 5. **app 侧适配**：`secondary-` 快捷键只能经 `KeyBinding::load` 按宿主 OS 解析（`secondary_binding` 助手）；`open_window` 变为异步 Task（桌面在 spawn 中 await，移动端保持失败即 panic）；`ScrollWheelEvent`/`on_scroll_wheel` 更名 `ScrollEvent`/`on_scroll`。
 6. **维护负担**：升级时重新 vendor 上述三个 crate 并重放带 `leanote:` 标记的补丁；`vendor/gpui-pre-mobile` 跟随 `gpui_platform*` 的 trait 变化（见其 Cargo.toml 头注释）。
+
+## 追记七（2026-12-26）：依赖升级 — gpui-base / gpui-kit 1.1.0
+
+`gpui` 0.3.0 仍是 crates.io 最高版，不动；`gpui-kit` 1.1.0 强制依赖 `gpui-base` ^1.1.0，两个一起升。`vendor/gpui-base` 从 1.1.0 重新 vendor，追记四的补丁集不变（block caret / 2px 光标 / accent 光标色、图片点击钩子 `MarkdownPlugin::configure` + `TextView::image_context_menu`）。差异：上游把图片渲染统一到 inline flow（块级 `img` 路径删除），原打在该路径上的 `on_click` 改由 `InlineFlow::new` 接收 `image_click_handler`、在 `image_element` 上挂点击；`TextView` 多了一个构造入口，`image_click_handler` 在三处 init 都要置 None。

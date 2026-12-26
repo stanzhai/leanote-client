@@ -1,0 +1,30 @@
+diff --git a/Sources/Textual/Internal/TextInteraction/Shared/TextLayout/TextLayoutCollection+Positioning.swift b/Sources/Textual/Internal/TextInteraction/Shared/TextLayout/TextLayoutCollection+Positioning.swift
+index 1a7090d..8cb33be 100644
+--- a/Sources/Textual/Internal/TextInteraction/Shared/TextLayout/TextLayoutCollection+Positioning.swift
++++ b/Sources/Textual/Internal/TextInteraction/Shared/TextLayout/TextLayoutCollection+Positioning.swift
+@@ -74,11 +74,21 @@
+       }
+     }
+ 
++    /// UIKit 会拿过期的 `TextPosition` 来问（弹编辑菜单时调 `offset(from:to:)` 等），
++    /// 此时 layouts 已变，旧 indexPath 可能越界。逐级夹到最后一个元素；空集合回 `0..<0`。
+     func localCharacterRange(at indexPath: IndexPath) -> Range<Int> {
+-      let line = layouts[indexPath.layout].lines[indexPath.line]
+-      return line.runs[indexPath.run]
+-        .slices[indexPath.runSlice]
+-        .characterRange
++      func last<T>(_ values: [T], _ index: Int) -> T? {
++        values.indices.contains(index) ? values[index] : values.last
++      }
++      guard
++        let layout = last(layouts, indexPath.layout),
++        let line = last(layout.lines, indexPath.line),
++        let run = last(line.runs, indexPath.run),
++        let slice = last(run.slices, indexPath.runSlice)
++      else {
++        return 0..<0
++      }
++      return slice.characterRange
+     }
+ 
+     func layoutDirection(at indexPath: IndexPath) -> LayoutDirection {

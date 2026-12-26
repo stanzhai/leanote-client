@@ -1,7 +1,6 @@
 name: mobile-check
 
-# 移动端双 target 编译门禁（issue 09 / ADR-0013）：
-# iOS check 需 Xcode SDK（macos runner 原生满足）；Android check 需 NDK。
+# 移动端门禁：iOS = Swift 工程的模拟器测试（ADR-0017）；Android = cargo check（需 NDK）。
 on:
   push:
     # Branches only: a tag names a commit its branch run already checked
@@ -14,18 +13,31 @@ on:
 
 jobs:
   ios:
-    name: cargo check aarch64-apple-ios
-    runs-on: macos-latest
+    name: iOS Swift 单测 + 契约测试 + XCUITest
+    runs-on: macos-26
     defaults:
       run:
-        working-directory: .
+        working-directory: mobile/ios
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: aarch64-apple-ios
       - uses: Swatinem/rust-cache@v2
-      - run: cargo check -p leanote-mobile --target aarch64-apple-ios
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Select latest Xcode and its Metal toolchain
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)/Contents/Developer"
+          xcodebuild -downloadComponent MetalToolchain
+      - name: Start fake Leanote server
+        run: |
+          cargo run -q -p leanote-fakeserver --bin fake-server -- --port 18099 &
+          for _ in $(seq 1 240); do nc -z 127.0.0.1 18099 && break; sleep 0.5; done
+          nc -z 127.0.0.1 18099
+      - name: Test
+        run: |
+          xcodegen generate
+          DEST_ID=$(xcrun simctl list devices available -j | jq -r '[.. | .devices? | .[] | select(.name | startswith("iPhone"))][0].udid')
+          xcodebuild test -project Leanote.xcodeproj -scheme Leanote -destination "platform=iOS Simulator,id=$DEST_ID"
 
   android:
     name: cargo check aarch64-linux-android

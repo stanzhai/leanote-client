@@ -19,7 +19,7 @@ rusqlite = { version = "0.44", features = ["bundled"] }
 # under feature = "test-support" in release test builds; ③ test window start_window_move
 # no-op; ④ iOS SVG system font dir fallback. Re-vendor on gpui upgrade.
 gpui = { path = "vendor/gpui" }
-# leanote: vendored gpui-base 1.0.0 with additions — ① block caret painting for vim
+# leanote: vendored gpui-base 1.1.0 with additions — ① block caret painting for vim
 # normal mode (set_block_cursor) + 2px bar caret + accent caret color; ② image click
 # hook: MarkdownPlugin::configure + TextView::image_context_menu. Re-vendor on
 # gpui-base upgrade. See ADR-0005.

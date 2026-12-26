@@ -8,46 +8,319 @@
 
 /* Begin PBXBuildFile section */
 		01D1810A8A810FD250058890 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6E68EE812CE3D0ECFD83FC6B /* Assets.xcassets */; };
-		41291BAB87CBE1DA5A807A58 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 285A51859C07E3573B9D48C8 /* LaunchScreen.storyboard */; };
-		F4979434606CA70851A1159C /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 825109322C4212CCDF148B08 /* App.swift */; };
+		04287399072F5DB5F6B8B766 /* SmokeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E76C82E2FA04339B4F18C4B0 /* SmokeUITests.swift */; };
+		155948EB5A796CB1D82B45E6 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F8CBE61EB9E6BDC85494FF3 /* Store.swift */; };
+		1597767F3EAA8D3EBAACF8B0 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = ED4A353E57BE8AD90E9E8331 /* LaunchScreen.storyboard */; };
+		199627949DABF84680BAD87E /* LeanoteApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C785B79B4B27CABCA02AC8EF /* LeanoteApp.swift */; };
+		1BC4191ED5A5931CF317A4A6 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0137EEE574DF57D108A453C6 /* HomeView.swift */; };
+		28E1446489E7799E940DC58D /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF63118D7785962F59796B04 /* LoginView.swift */; };
+		34D67D0AA8337BBBC19BC287 /* ReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22FD2496DBB90A243C5029EC /* ReaderTests.swift */; };
+		5120B787D0A88DC1D5D3C4BF /* ReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 381C5BF0B3045CCB88CE48F2 /* ReaderView.swift */; };
+		537077C81C2FFCE5892CF55D /* MarkdownPreprocess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41459AAF10EC979506093217 /* MarkdownPreprocess.swift */; };
+		59814CA4589413C9D052E514 /* DeviceAcceptanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AA510AF7C23CEBB6D0C9B2A /* DeviceAcceptanceTests.swift */; };
+		62D81AD0A9D132B6F1ED4DCF /* SettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED520A496F6BCA6F6BF9BEEF /* SettingsSheet.swift */; };
+		6619FA1F050641572497459F /* NotePreviewSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8118FE03F87E0D660762E8E2 /* NotePreviewSheet.swift */; };
+		7A1B73603E6D8A674C9DBFDC /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2CCD71F213A1157B7B20261 /* SyncEngine.swift */; };
+		7C8E100A6D17485109104C02 /* Textual in Frameworks */ = {isa = PBXBuildFile; productRef = 6F90369766BA145AF36A683D /* Textual */; };
+		7FF6F901EED249103A3C66A7 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49C690A191B19A9883F3FC1A /* RootView.swift */; };
+		823BDC6DA9382E468AA47259 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C22DB3E2DE59830865305C11 /* Keychain.swift */; };
+		886FCAC83BE12783F766B9A4 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 489D5A306DE09E2B3B13DB0E /* GRDB */; };
+		913F863F68581B528EAB4A3F /* Search.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9657E4D88E87F895CF5AE229 /* Search.swift */; };
+		92186C7234384A9D35B464BC /* Glass.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D6B735E4D0599A1D56EF3BE /* Glass.swift */; };
+		96A88851ADC285F8FA305C80 /* SyncContractTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 45EA3ADB9FD776A6DFAACE0D /* SyncContractTests.swift */; };
+		983B06AF42B2B82B7644EE31 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0A7A4964A41F09EA48BC364 /* AppModel.swift */; };
+		9B10EFE1334931C5513BC650 /* NotebookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37E918CADD631ADB1926D1BF /* NotebookView.swift */; };
+		9FCA3463F9023A66B526CB1D /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 9E49DF341472297BACC562A6 /* Localizable.xcstrings */; };
+		A4C029F7167CE3753EDA9460 /* ScrollRipple.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C05A927B6840C21DF59A68 /* ScrollRipple.swift */; };
+		ABDBC7F784A4AC8863EDE01D /* StoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16FE77DF50DD09B3800D8782 /* StoreTests.swift */; };
+		C251A33BAFE109474D5308D8 /* SearchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63982234D19B64356B32AE5E /* SearchTests.swift */; };
+		C259E83371B576DC76EEB5DB /* BrowseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E75203AC349916247FD4B8F8 /* BrowseTests.swift */; };
+		C3C80E0FCCE279945EC33226 /* NoteBodyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 314ADD18EEA4993AE50CC1AF /* NoteBodyView.swift */; };
+		C79FDAD00CD2AA56F82149C6 /* ImageStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63F50CE8025FB3B84F187B2C /* ImageStore.swift */; };
+		D33BEFC3094FCDA9688C2AA2 /* SyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAC2CBA965AF58D17D427374 /* SyncView.swift */; };
+		D500F5D3B86A1D8132AD7027 /* ApiClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179653824B575CD89C301B97 /* ApiClient.swift */; };
+		D69A9856289BA804B839A7B2 /* Route.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74E950EB1BF466F6CFD8D9DB /* Route.swift */; };
+		D9589F67C3E5B5C7D0026339 /* Shaders.metal in Sources */ = {isa = PBXBuildFile; fileRef = 92446D4128077F1F13122B38 /* Shaders.metal */; };
+		E211C81102269D7A792589E0 /* Demark in Frameworks */ = {isa = PBXBuildFile; productRef = ED28D86D9221B68CD57E7F2D /* Demark */; };
+		E834600629E32583E4155F9B /* RichText.swift in Sources */ = {isa = PBXBuildFile; fileRef = D259172B2A67385B840B598C /* RichText.swift */; };
+		EACB8C764001FBA3050D63F2 /* Prefs.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13C5F8315E12A52C07E6E7A1 /* Prefs.swift */; };
+		FA0FD741BA6B11D8CF54EA96 /* RippleLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E78C664C7B23FAE10E379CA /* RippleLabView.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		6DA551CA2A51A14DD3CC4EA9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 62AE9C48A35210599A79FB5E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B7DC72605A3DC9713104F500;
+			remoteInfo = Leanote;
+		};
+		E4926F9CE99BE904C22A26F7 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 62AE9C48A35210599A79FB5E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B7DC72605A3DC9713104F500;
+			remoteInfo = Leanote;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
-		1A2EBE9A057E1F7CF12C7EDB /* Leanote.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Leanote.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		285A51859C07E3573B9D48C8 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		0137EEE574DF57D108A453C6 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		13C5F8315E12A52C07E6E7A1 /* Prefs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Prefs.swift; sourceTree = "<group>"; };
+		16FE77DF50DD09B3800D8782 /* StoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreTests.swift; sourceTree = "<group>"; };
+		179653824B575CD89C301B97 /* ApiClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApiClient.swift; sourceTree = "<group>"; };
+		1A2EBE9A057E1F7CF12C7EDB /* Leanote.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Leanote.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		1E78C664C7B23FAE10E379CA /* RippleLabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RippleLabView.swift; sourceTree = "<group>"; };
+		22FD2496DBB90A243C5029EC /* ReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderTests.swift; sourceTree = "<group>"; };
+		314ADD18EEA4993AE50CC1AF /* NoteBodyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBodyView.swift; sourceTree = "<group>"; };
+		37E918CADD631ADB1926D1BF /* NotebookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotebookView.swift; sourceTree = "<group>"; };
+		381C5BF0B3045CCB88CE48F2 /* ReaderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderView.swift; sourceTree = "<group>"; };
+		3D6B735E4D0599A1D56EF3BE /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
+		3F8CBE61EB9E6BDC85494FF3 /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
+		41459AAF10EC979506093217 /* MarkdownPreprocess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownPreprocess.swift; sourceTree = "<group>"; };
+		45EA3ADB9FD776A6DFAACE0D /* SyncContractTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncContractTests.swift; sourceTree = "<group>"; };
+		49C690A191B19A9883F3FC1A /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		63982234D19B64356B32AE5E /* SearchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTests.swift; sourceTree = "<group>"; };
+		63F50CE8025FB3B84F187B2C /* ImageStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageStore.swift; sourceTree = "<group>"; };
 		6E68EE812CE3D0ECFD83FC6B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		825109322C4212CCDF148B08 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		74E950EB1BF466F6CFD8D9DB /* Route.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Route.swift; sourceTree = "<group>"; };
+		8118FE03F87E0D660762E8E2 /* NotePreviewSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotePreviewSheet.swift; sourceTree = "<group>"; };
+		8AA510AF7C23CEBB6D0C9B2A /* DeviceAcceptanceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceAcceptanceTests.swift; sourceTree = "<group>"; };
+		92446D4128077F1F13122B38 /* Shaders.metal */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.metal; path = Shaders.metal; sourceTree = "<group>"; };
+		9657E4D88E87F895CF5AE229 /* Search.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Search.swift; sourceTree = "<group>"; };
+		98C05A927B6840C21DF59A68 /* ScrollRipple.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollRipple.swift; sourceTree = "<group>"; };
+		9E49DF341472297BACC562A6 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		AF63118D7785962F59796B04 /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
+		C22DB3E2DE59830865305C11 /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		C3BFBCE56A7BB8C268D289A5 /* LeanoteTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LeanoteTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C785B79B4B27CABCA02AC8EF /* LeanoteApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LeanoteApp.swift; sourceTree = "<group>"; };
+		CAC2CBA965AF58D17D427374 /* SyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncView.swift; sourceTree = "<group>"; };
+		D259172B2A67385B840B598C /* RichText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RichText.swift; sourceTree = "<group>"; };
+		D2CCD71F213A1157B7B20261 /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngine.swift; sourceTree = "<group>"; };
+		D8E08769A0B694295DD496F0 /* LeanoteUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = LeanoteUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0A7A4964A41F09EA48BC364 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		E75203AC349916247FD4B8F8 /* BrowseTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseTests.swift; sourceTree = "<group>"; };
+		E76C82E2FA04339B4F18C4B0 /* SmokeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SmokeUITests.swift; sourceTree = "<group>"; };
+		ED4A353E57BE8AD90E9E8331 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		ED520A496F6BCA6F6BF9BEEF /* SettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		9BC810BAC090786EE5CF451F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				886FCAC83BE12783F766B9A4 /* GRDB in Frameworks */,
+				7C8E100A6D17485109104C02 /* Textual in Frameworks */,
+				E211C81102269D7A792589E0 /* Demark in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
+		00B76A29AADFBECBCBD9F0C3 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				ED520A496F6BCA6F6BF9BEEF /* SettingsSheet.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		2369992CAD939D04C79067C1 /* Login */ = {
+			isa = PBXGroup;
+			children = (
+				AF63118D7785962F59796B04 /* LoginView.swift */,
+			);
+			path = Login;
+			sourceTree = "<group>";
+		};
+		2CF184C21B828AE0BFFE14EC /* Reader */ = {
+			isa = PBXGroup;
+			children = (
+				63F50CE8025FB3B84F187B2C /* ImageStore.swift */,
+				41459AAF10EC979506093217 /* MarkdownPreprocess.swift */,
+				314ADD18EEA4993AE50CC1AF /* NoteBodyView.swift */,
+				D259172B2A67385B840B598C /* RichText.swift */,
+				1E78C664C7B23FAE10E379CA /* RippleLabView.swift */,
+				98C05A927B6840C21DF59A68 /* ScrollRipple.swift */,
+			);
+			path = Reader;
+			sourceTree = "<group>";
+		};
+		5B60BC7BB2003E1D5176E893 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				DF04E1FBE1341FEB79A8F30C /* Home */,
+				2369992CAD939D04C79067C1 /* Login */,
+				EBC10D7272F037A1A1D659F9 /* Reader */,
+				00B76A29AADFBECBCBD9F0C3 /* Settings */,
+				D3BDA45E619F57553E3F14F9 /* Sync */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		683B438F9ACF4D6702881F8D /* Store */ = {
+			isa = PBXGroup;
+			children = (
+				9657E4D88E87F895CF5AE229 /* Search.swift */,
+				3F8CBE61EB9E6BDC85494FF3 /* Store.swift */,
+			);
+			path = Store;
+			sourceTree = "<group>";
+		};
 		8196F90FD7410A8EA3F448E2 = {
 			isa = PBXGroup;
 			children = (
-				825109322C4212CCDF148B08 /* App.swift */,
 				6E68EE812CE3D0ECFD83FC6B /* Assets.xcassets */,
-				285A51859C07E3573B9D48C8 /* LaunchScreen.storyboard */,
+				900A30B74AFA7C78F9B24B7E /* App */,
+				5B60BC7BB2003E1D5176E893 /* Features */,
+				2CF184C21B828AE0BFFE14EC /* Reader */,
+				DFDC3CCF083FB4871165206B /* Resources */,
+				683B438F9ACF4D6702881F8D /* Store */,
+				9FC385FCD4A8E38818AD9855 /* Sync */,
+				FD79CF1C9AB38F6BB9280EFC /* Tests */,
+				D516635592A553EB17F7D3F7 /* UITests */,
 				BA89CFE42E2616E1B1E66D99 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		900A30B74AFA7C78F9B24B7E /* App */ = {
+			isa = PBXGroup;
+			children = (
+				E0A7A4964A41F09EA48BC364 /* AppModel.swift */,
+				3D6B735E4D0599A1D56EF3BE /* Glass.swift */,
+				C785B79B4B27CABCA02AC8EF /* LeanoteApp.swift */,
+				13C5F8315E12A52C07E6E7A1 /* Prefs.swift */,
+				49C690A191B19A9883F3FC1A /* RootView.swift */,
+				74E950EB1BF466F6CFD8D9DB /* Route.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		9FC385FCD4A8E38818AD9855 /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+				179653824B575CD89C301B97 /* ApiClient.swift */,
+				C22DB3E2DE59830865305C11 /* Keychain.swift */,
+				D2CCD71F213A1157B7B20261 /* SyncEngine.swift */,
+			);
+			path = Sync;
 			sourceTree = "<group>";
 		};
 		BA89CFE42E2616E1B1E66D99 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				1A2EBE9A057E1F7CF12C7EDB /* Leanote.app */,
+				C3BFBCE56A7BB8C268D289A5 /* LeanoteTests.xctest */,
+				D8E08769A0B694295DD496F0 /* LeanoteUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D3BDA45E619F57553E3F14F9 /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+				CAC2CBA965AF58D17D427374 /* SyncView.swift */,
+			);
+			path = Sync;
+			sourceTree = "<group>";
+		};
+		D516635592A553EB17F7D3F7 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				8AA510AF7C23CEBB6D0C9B2A /* DeviceAcceptanceTests.swift */,
+				E76C82E2FA04339B4F18C4B0 /* SmokeUITests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
+		DF04E1FBE1341FEB79A8F30C /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				0137EEE574DF57D108A453C6 /* HomeView.swift */,
+				37E918CADD631ADB1926D1BF /* NotebookView.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		DFDC3CCF083FB4871165206B /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				ED4A353E57BE8AD90E9E8331 /* LaunchScreen.storyboard */,
+				9E49DF341472297BACC562A6 /* Localizable.xcstrings */,
+				92446D4128077F1F13122B38 /* Shaders.metal */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		EBC10D7272F037A1A1D659F9 /* Reader */ = {
+			isa = PBXGroup;
+			children = (
+				8118FE03F87E0D660762E8E2 /* NotePreviewSheet.swift */,
+				381C5BF0B3045CCB88CE48F2 /* ReaderView.swift */,
+			);
+			path = Reader;
+			sourceTree = "<group>";
+		};
+		FD79CF1C9AB38F6BB9280EFC /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				E75203AC349916247FD4B8F8 /* BrowseTests.swift */,
+				22FD2496DBB90A243C5029EC /* ReaderTests.swift */,
+				63982234D19B64356B32AE5E /* SearchTests.swift */,
+				16FE77DF50DD09B3800D8782 /* StoreTests.swift */,
+				45EA3ADB9FD776A6DFAACE0D /* SyncContractTests.swift */,
+			);
+			path = Tests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		864CF468C7040F9767D73D61 /* LeanoteUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DD730AC7AE736F1B654F7BF4 /* Build configuration list for PBXNativeTarget "LeanoteUITests" */;
+			buildPhases = (
+				C6557F3BD0D1337E6FADBDAD /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				3AAFE0BEAA753FEB96B330AB /* PBXTargetDependency */,
+			);
+			name = LeanoteUITests;
+			packageProductDependencies = (
+			);
+			productName = LeanoteUITests;
+			productReference = D8E08769A0B694295DD496F0 /* LeanoteUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		8C494CD04EAA10AE637AD13E /* LeanoteTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C4EB5B55E62F2CBB8227036F /* Build configuration list for PBXNativeTarget "LeanoteTests" */;
+			buildPhases = (
+				037E6117BEB1B32DF474F264 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				744E5810A41B2F73245A8CEF /* PBXTargetDependency */,
+			);
+			name = LeanoteTests;
+			packageProductDependencies = (
+			);
+			productName = LeanoteTests;
+			productReference = C3BFBCE56A7BB8C268D289A5 /* LeanoteTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		B7DC72605A3DC9713104F500 /* Leanote */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = DDF5B17E1E228849F83D6B76 /* Build configuration list for PBXNativeTarget "Leanote" */;
 			buildPhases = (
-				E4A86729239B5C564A2950D7 /* Build Rust Static Library */,
 				6C89397B2DA08A20D27B5422 /* Sources */,
 				F26C5A28AF1C545E1CDC3180 /* Resources */,
+				9BC810BAC090786EE5CF451F /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -55,6 +328,9 @@
 			);
 			name = Leanote;
 			packageProductDependencies = (
+				489D5A306DE09E2B3B13DB0E /* GRDB */,
+				6F90369766BA145AF36A683D /* Textual */,
+				ED28D86D9221B68CD57E7F2D /* Demark */,
 			);
 			productName = Leanote;
 			productReference = 1A2EBE9A057E1F7CF12C7EDB /* Leanote.app */;
@@ -69,26 +345,45 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					864CF468C7040F9767D73D61 = {
+						DevelopmentTeam = 253N8647LQ;
+						ProvisioningStyle = Automatic;
+						TestTargetID = B7DC72605A3DC9713104F500;
+					};
+					8C494CD04EAA10AE637AD13E = {
+						DevelopmentTeam = 253N8647LQ;
+						ProvisioningStyle = Automatic;
+						TestTargetID = B7DC72605A3DC9713104F500;
+					};
 					B7DC72605A3DC9713104F500 = {
+						DevelopmentTeam = 253N8647LQ;
 						ProvisioningStyle = Automatic;
 					};
 				};
 			};
 			buildConfigurationList = 7BC807DAA6A444AD84E8B579 /* Build configuration list for PBXProject "Leanote" */;
-			developmentRegion = en;
+			developmentRegion = "zh-Hans";
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
+				"zh-Hans",
 			);
 			mainGroup = 8196F90FD7410A8EA3F448E2;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				727AAF45AEB7CA3086F89F56 /* XCRemoteSwiftPackageReference "Demark" */,
+				28748F8C780F313342D61934 /* XCRemoteSwiftPackageReference "GRDB.swift" */,
+				4C094CCFE0E8323F2514239D /* XCRemoteSwiftPackageReference "textual" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = BA89CFE42E2616E1B1E66D99 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				B7DC72605A3DC9713104F500 /* Leanote */,
+				864CF468C7040F9767D73D61 /* LeanoteUITests */,
+				8C494CD04EAA10AE637AD13E /* LeanoteTests */,
 			);
 		};
 /* End PBXProject section */
@@ -99,44 +394,81 @@
 			buildActionMask = 2147483647;
 			files = (
 				01D1810A8A810FD250058890 /* Assets.xcassets in Resources */,
-				41291BAB87CBE1DA5A807A58 /* LaunchScreen.storyboard in Resources */,
+				1597767F3EAA8D3EBAACF8B0 /* LaunchScreen.storyboard in Resources */,
+				9FCA3463F9023A66B526CB1D /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
-/* Begin PBXShellScriptBuildPhase section */
-		E4A86729239B5C564A2950D7 /* Build Rust Static Library */ = {
-			isa = PBXShellScriptBuildPhase;
-			alwaysOutOfDate = 1;
+/* Begin PBXSourcesBuildPhase section */
+		037E6117BEB1B32DF474F264 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-			);
-			inputFileListPaths = (
-			);
-			inputPaths = (
-			);
-			name = "Build Rust Static Library";
-			outputFileListPaths = (
-			);
-			outputPaths = (
+				C259E83371B576DC76EEB5DB /* BrowseTests.swift in Sources */,
+				34D67D0AA8337BBBC19BC287 /* ReaderTests.swift in Sources */,
+				C251A33BAFE109474D5308D8 /* SearchTests.swift in Sources */,
+				ABDBC7F784A4AC8863EDE01D /* StoreTests.swift in Sources */,
+				96A88851ADC285F8FA305C80 /* SyncContractTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/bash;
-			shellScript = "set -euo pipefail\n# Xcode GUI apps don't source shell profiles; rustup's cargo lives here.\nexport PATH=\"$HOME/.cargo/bin:/opt/homebrew/bin:$PATH\"\ncommand -v cargo >/dev/null 2>&1 || {\n  echo \"error: cargo not found — install Rust via https://rustup.rs\" >&2\n  exit 1\n}\ncd \"${PROJECT_DIR}/../..\"\n\nif [ \"${PLATFORM_NAME}\" = \"iphonesimulator\" ]; then\n  RUST_TARGET=\"aarch64-apple-ios-sim\"\n  SDK=\"/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator.sdk\"\nelse\n  RUST_TARGET=\"aarch64-apple-ios\"\n  SDK=\"/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk\"\nfi\n# xcode-select points at CommandLineTools (no iOS SDK) — drive the\n# toolchain explicitly until `sudo xcode-select -s /Applications/Xcode.app`.\nTC=\"/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\"\nexport SDKROOT=\"$SDK\"\nexport CC_aarch64_apple_ios=\"$TC/clang\"\nexport CC_aarch64_apple_ios_sim=\"$TC/clang\"\nexport CXX_aarch64_apple_ios=\"$TC/clang++\"\nexport CXX_aarch64_apple_ios_sim=\"$TC/clang++\"\nexport AR_aarch64_apple_ios=\"$TC/ar\"\nexport AR_aarch64_apple_ios_sim=\"$TC/ar\"\nexport IPHONEOS_DEPLOYMENT_TARGET=13.0\n\nif [ \"${CONFIGURATION}\" = \"Release\" ]; then\n  CARGO_FLAGS=\"--release\"\nelse\n  CARGO_FLAGS=\"\"\nfi\necho \"Building leanote-mobile for ${RUST_TARGET} (${CONFIGURATION})...\"\ncargo build --lib -p leanote-mobile --target \"${RUST_TARGET}\" ${CARGO_FLAGS}\n";
 		};
-/* End PBXShellScriptBuildPhase section */
-
-/* Begin PBXSourcesBuildPhase section */
 		6C89397B2DA08A20D27B5422 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F4979434606CA70851A1159C /* App.swift in Sources */,
+				D500F5D3B86A1D8132AD7027 /* ApiClient.swift in Sources */,
+				983B06AF42B2B82B7644EE31 /* AppModel.swift in Sources */,
+				92186C7234384A9D35B464BC /* Glass.swift in Sources */,
+				1BC4191ED5A5931CF317A4A6 /* HomeView.swift in Sources */,
+				C79FDAD00CD2AA56F82149C6 /* ImageStore.swift in Sources */,
+				823BDC6DA9382E468AA47259 /* Keychain.swift in Sources */,
+				199627949DABF84680BAD87E /* LeanoteApp.swift in Sources */,
+				28E1446489E7799E940DC58D /* LoginView.swift in Sources */,
+				537077C81C2FFCE5892CF55D /* MarkdownPreprocess.swift in Sources */,
+				C3C80E0FCCE279945EC33226 /* NoteBodyView.swift in Sources */,
+				6619FA1F050641572497459F /* NotePreviewSheet.swift in Sources */,
+				9B10EFE1334931C5513BC650 /* NotebookView.swift in Sources */,
+				EACB8C764001FBA3050D63F2 /* Prefs.swift in Sources */,
+				5120B787D0A88DC1D5D3C4BF /* ReaderView.swift in Sources */,
+				E834600629E32583E4155F9B /* RichText.swift in Sources */,
+				FA0FD741BA6B11D8CF54EA96 /* RippleLabView.swift in Sources */,
+				7FF6F901EED249103A3C66A7 /* RootView.swift in Sources */,
+				D69A9856289BA804B839A7B2 /* Route.swift in Sources */,
+				A4C029F7167CE3753EDA9460 /* ScrollRipple.swift in Sources */,
+				913F863F68581B528EAB4A3F /* Search.swift in Sources */,
+				62D81AD0A9D132B6F1ED4DCF /* SettingsSheet.swift in Sources */,
+				D9589F67C3E5B5C7D0026339 /* Shaders.metal in Sources */,
+				155948EB5A796CB1D82B45E6 /* Store.swift in Sources */,
+				7A1B73603E6D8A674C9DBFDC /* SyncEngine.swift in Sources */,
+				D33BEFC3094FCDA9688C2AA2 /* SyncView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C6557F3BD0D1337E6FADBDAD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				59814CA4589413C9D052E514 /* DeviceAcceptanceTests.swift in Sources */,
+				04287399072F5DB5F6B8B766 /* SmokeUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		3AAFE0BEAA753FEB96B330AB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B7DC72605A3DC9713104F500 /* Leanote */;
+			targetProxy = E4926F9CE99BE904C22A26F7 /* PBXContainerItemProxy */;
+		};
+		744E5810A41B2F73245A8CEF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B7DC72605A3DC9713104F500 /* Leanote */;
+			targetProxy = 6DA551CA2A51A14DD3CC4EA9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		031C42175508F2F7348A3AE5 /* Debug */ = {
@@ -172,13 +504,14 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPER_TEAM = 253N8647LQ;
+				DEVELOPMENT_TEAM = 253N8647LQ;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
 				GCC_NO_COMMON_BLOCKS = YES;
@@ -193,7 +526,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -201,9 +534,27 @@
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
+		};
+		21313263245A4C04050533EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = site.stanzhai.leanote.mobile.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leanote.app/Leanote";
+				TEST_TARGET_NAME = Leanote;
+			};
+			name = Release;
 		};
 		2F88BDA0DD753192B7499B24 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -238,13 +589,14 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				"CODE_SIGNING_ALLOWED[sdk=iphonesimulator*]" = NO;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				DEVELOPER_TEAM = 253N8647LQ;
+				DEVELOPMENT_TEAM = 253N8647LQ;
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
@@ -253,116 +605,104 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.0;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
+		};
+		5178681191CE69C5AAD0A31E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = site.stanzhai.leanote.mobile.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Leanote;
+			};
+			name = Release;
+		};
+		51981A8BB2995FF401B8521A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = site.stanzhai.leanote.mobile.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Leanote.app/Leanote";
+				TEST_TARGET_NAME = Leanote;
+			};
+			name = Debug;
 		};
 		8DFA8EC6C64DD94BE2C80DEC /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEAD_CODE_STRIPPING = NO;
-				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Leanote;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				"LEANOTE_STATIC_LIB[sdk=iphoneos*]" = "$(PROJECT_DIR)/../../target/aarch64-apple-ios/debug/libleanote_mobile.a";
-				"LEANOTE_STATIC_LIB[sdk=iphonesimulator*]" = "$(PROJECT_DIR)/../../target/aarch64-apple-ios-sim/debug/libleanote_mobile.a";
-				MARKETING_VERSION = 3.1.17;
-				ONLY_ACTIVE_ARCH = YES;
-				OTHER_LDFLAGS = (
-					"-force_load",
-					"$(LEANOTE_STATIC_LIB)",
-					"-lc++",
-					"-framework",
-					UIKit,
-					"-framework",
-					Metal,
-					"-framework",
-					QuartzCore,
-					"-framework",
-					CoreGraphics,
-					"-framework",
-					CoreText,
-					"-framework",
-					CoreFoundation,
-					"-framework",
-					Foundation,
-					"-framework",
-					SystemConfiguration,
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = site.stanzhai.leanote.mobile;
 				PRODUCT_NAME = Leanote;
 				SDKROOT = iphoneos;
-				SWIFT_OBJC_BRIDGING_HEADER = Embedding.h;
-				SWIFT_VERSION = 5.0;
+				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
-				VALID_ARCHS = arm64;
+			};
+			name = Debug;
+		};
+		ACBCFDD078EAE4FEC4C8E59F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = site.stanzhai.leanote.mobile.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Leanote;
 			};
 			name = Debug;
 		};
 		FDCC025E4CBDFB256E752AD3 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ARCHS = arm64;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				DEAD_CODE_STRIPPING = NO;
-				ENABLE_DEBUG_DYLIB = NO;
+				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Leanote;
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.productivity";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				"LEANOTE_STATIC_LIB[sdk=iphoneos*]" = "$(PROJECT_DIR)/../../target/aarch64-apple-ios/release/libleanote_mobile.a";
-				"LEANOTE_STATIC_LIB[sdk=iphonesimulator*]" = "$(PROJECT_DIR)/../../target/aarch64-apple-ios-sim/release/libleanote_mobile.a";
-				MARKETING_VERSION = 3.1.17;
-				ONLY_ACTIVE_ARCH = YES;
-				OTHER_LDFLAGS = (
-					"-force_load",
-					"$(LEANOTE_STATIC_LIB)",
-					"-lc++",
-					"-framework",
-					UIKit,
-					"-framework",
-					Metal,
-					"-framework",
-					QuartzCore,
-					"-framework",
-					CoreGraphics,
-					"-framework",
-					CoreText,
-					"-framework",
-					CoreFoundation,
-					"-framework",
-					Foundation,
-					"-framework",
-					SystemConfiguration,
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = site.stanzhai.leanote.mobile;
 				PRODUCT_NAME = Leanote;
 				SDKROOT = iphoneos;
-				SWIFT_OBJC_BRIDGING_HEADER = Embedding.h;
-				SWIFT_VERSION = 5.0;
+				SUPPORTS_MACCATALYST = NO;
 				TARGETED_DEVICE_FAMILY = 1;
-				VALID_ARCHS = arm64;
 			};
 			name = Release;
 		};
@@ -378,6 +718,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
 		};
+		C4EB5B55E62F2CBB8227036F /* Build configuration list for PBXNativeTarget "LeanoteTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				51981A8BB2995FF401B8521A /* Debug */,
+				21313263245A4C04050533EF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DD730AC7AE736F1B654F7BF4 /* Build configuration list for PBXNativeTarget "LeanoteUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ACBCFDD078EAE4FEC4C8E59F /* Debug */,
+				5178681191CE69C5AAD0A31E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		DDF5B17E1E228849F83D6B76 /* Build configuration list for PBXNativeTarget "Leanote" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -388,6 +746,51 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		28748F8C780F313342D61934 /* XCRemoteSwiftPackageReference "GRDB.swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/groue/GRDB.swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 7.0.0;
+			};
+		};
+		4C094CCFE0E8323F2514239D /* XCRemoteSwiftPackageReference "textual" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/gonzalezreal/textual";
+			requirement = {
+				kind = exactVersion;
+				version = 0.5.2;
+			};
+		};
+		727AAF45AEB7CA3086F89F56 /* XCRemoteSwiftPackageReference "Demark" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/steipete/Demark";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.2.2;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		489D5A306DE09E2B3B13DB0E /* GRDB */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 28748F8C780F313342D61934 /* XCRemoteSwiftPackageReference "GRDB.swift" */;
+			productName = GRDB;
+		};
+		6F90369766BA145AF36A683D /* Textual */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C094CCFE0E8323F2514239D /* XCRemoteSwiftPackageReference "textual" */;
+			productName = Textual;
+		};
+		ED28D86D9221B68CD57E7F2D /* Demark */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 727AAF45AEB7CA3086F89F56 /* XCRemoteSwiftPackageReference "Demark" */;
+			productName = Demark;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 62AE9C48A35210599A79FB5E /* Project object */;
 }

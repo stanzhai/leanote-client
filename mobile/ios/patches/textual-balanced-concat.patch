@@ -1,0 +1,29 @@
+diff --git a/Sources/Textual/Internal/TextFragment/TextBuilder.swift b/Sources/Textual/Internal/TextFragment/TextBuilder.swift
+index 15aef01..b2e4ad4 100644
+--- a/Sources/Textual/Internal/TextFragment/TextBuilder.swift
++++ b/Sources/Textual/Internal/TextFragment/TextBuilder.swift
+@@ -96,11 +96,21 @@ extension Text {
+       return text
+     }
+ 
+-    self = textValues.reduce(Text(verbatim: "")) { partialResult, text in
+-      partialResult + text
+-    }
++    // `Text + Text` 左嵌套：N 个 run → N 层嵌套，`Text.resolve` 递归深度同为 N。
++    // 几百个 token 的代码块在真机（主线程栈 512KB）上会栈溢出；两两合并成平衡树，深度 log₂N。
++    self = Self.balancedConcat(textValues)
+   }
+ 
++  /// 相邻两两合并，直到只剩一个 `Text`。
++  private static func balancedConcat(_ values: [Text]) -> Text {
++    var level = values
++    while level.count > 1 {
++      level = stride(from: 0, to: level.count, by: 2).map { i in
++        i + 1 < level.count ? level[i] + level[i + 1] : level[i]
++      }
++    }
++    return level.first ?? Text(verbatim: "")
++  }
+   private init(placeholderSize size: CGSize) {
+     self.init(SwiftUI.Image(size: size) { _ in })
+   }

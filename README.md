@@ -75,18 +75,20 @@ The desktop app updates itself from this repo's GitHub Releases
 
 ## Mobile (iOS / Android)
 
-Read-mostly companion app on the same gpui stack (`gpui-pre-mobile` vendored
-under `vendor/`, retargeted to our vendored gpui 0.3.0 — ADR-0013).
-Host projects live in `mobile/{ios,android}`; the shared UI/data crates are
-`leanote-mobile` + `leanote-core` + `leanote-reader`.
+Two apps. **iOS** is a native Swift/SwiftUI app (`mobile/ios`, iOS 26+, no
+Rust in the app — ADR-0017): pull-only sync, FTS5 search and Markdown reading
+re-implemented in Swift against the same server contract; `fake-server`
+stands in for tests. **Android** stays on the gpui stack (`gpui-pre-mobile`
+vendored under `vendor/`, ADR-0013): shared UI/data crates are `leanote-mobile`
++ `leanote-core` + `leanote-reader`, host project in `mobile/android`.
 
 ### iOS (simulator)
 
-Prereqs: Xcode (agree the license: `sudo xcodebuild -license`), XcodeGen
-(`brew install xcodegen`). If `xcode-select` still points at
-CommandLineTools (no iOS SDK), the Xcode project's prebuild script feeds
-SDKROOT/CC explicitly — otherwise `sudo xcode-select -s /Applications/Xcode.app`
-is the clean fix.
+Prereqs: Xcode 26+ (`sudo xcodebuild -license`, and
+`xcodebuild -downloadComponent MetalToolchain` once), XcodeGen
+(`brew install xcodegen`). Dependencies resolve from GitHub; on a network where
+that stalls, `mobile/ios/build-local.sh` builds against local mirrors
+(see its header).
 
 ```sh
 cd mobile/ios
@@ -123,11 +125,10 @@ adb install app/build/outputs/apk/debug/app-debug.apk  # sideload (self-use v1)
 ### Cross-checks (what CI runs — `.github/workflows/mobile-check.yml`)
 
 ```sh
-# iOS target (needs Xcode; if xcode-select is CLT, set the env as below)
-SDK=/Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS.sdk
-TC=/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
-SDKROOT=$SDK CC_aarch64_apple_ios=$TC/clang PATH="$TC:$PATH" \
-  cargo check -p leanote-mobile --target aarch64-apple-ios
+# iOS (Swift app on the simulator: unit + contract tests against fake-server, UI smoke)
+cargo run -p leanote-fakeserver --bin fake-server -- --port 18099 &
+cd mobile/ios && xcodegen generate && xcodebuild test -project Leanote.xcodeproj -scheme Leanote \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 
 # Android target (needs NDK)
 N=$HOME/Library/Android/sdk/ndk/28.2.13676358/toolchains/llvm/prebuilt/darwin-x86_64/bin

@@ -1,6 +1,6 @@
 # ADR-0013: 移动端形态——gpui-mobile 单栈 + 纯阅读 v1
 
-- 状态：Accepted（2026-11-03，grill 会话裁决）
+- 状态：Accepted（2026-11-03，grill 会话裁决）；iOS 部分被 ADR-0017 取代，Android 仍适用
 - 关联：GLOSSARY「移动端」「移动端导航」；`.scratch/mobile/spec.md`（裁剪清单与执行拆解）
 
 ## 背景

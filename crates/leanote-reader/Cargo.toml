@@ -9,8 +9,8 @@ publish = false
 
 [dependencies]
 leanote-core = { path = "../leanote-core" }
-gpui-base = { version = "1.0.0" }
-gpui-kit = { version = "1.0.0" }
+gpui-base = { version = "1.1.0" }
+gpui-kit = { version = "1.1.0" }
 markdown = "1"
 serde_json = "1"
 typst-kit = { version = "0.15.1", features = ["scan-fonts", "embedded-fonts"] }

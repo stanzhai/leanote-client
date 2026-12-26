@@ -10,9 +10,9 @@ path = "src/main.rs"
 [dependencies]
 leanote-core = { path = "../leanote-core" }
 leanote-reader = { path = "../leanote-reader" }
-gpui-base = { version = "1.0.0" }
+gpui-base = { version = "1.1.0" }
 leanote-fakeserver = { path = "../../fake-server" }
-gpui-kit = { version = "1.0.0", features = [
+gpui-kit = { version = "1.1.0", features = [
   # Syntax-highlight subset (was: issue 21's full 35-grammar aggregate).
   # Trimmed 2026-11-24 for release size (~10 MB); fences outside this list
   # render as plain code blocks. Note: cypher/json grammars never existed
